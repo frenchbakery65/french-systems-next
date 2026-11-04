@@ -5,7 +5,7 @@ import { Dunia, idShift } from './bantu';
 describe('shift', () => {
   let w: Dunia;
   beforeEach(() => { w = new Dunia('2026-09-30 22:00:00'); }); // Rabu
-  const k = (kode: string | null, lain = {}) => w.tambah({ shiftId: kode ? idShift(kode) : null, jenisPekerja: 'Harian', ...lain });
+  const k = (kode: string | null, lain = {}) => w.tambah({ shiftId: kode ? idShift(kode) : null, jenisPekerja: 'Kontrak', ...lain });
   const scan = (x: ReturnType<typeof k>, tgl: string, ...jam: string[]) => jam.forEach((j) => w.log(x, `${tgl} ${j}`));
 
   it('shift siang tepat waktu tanpa lembur', () => {

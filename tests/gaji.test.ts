@@ -84,6 +84,51 @@ describe('potongan tidak hadir, prorata harian', () => {
   });
 });
 
+describe('karyawan harian: dibayar per hari masuk', () => {
+  const harian = (w: Dunia, lain: Partial<KaryawanAbsen> = {}) =>
+    gajiK(w.tambah({ jenisPekerja: 'Harian', gajiPokok: 0, upahHarian: 100_000, shiftId: 4, ...lain }));
+
+  it('6 hari masuk × upah harian, tanpa gaji pokok bulanan', () => {
+    const w = new Dunia('2026-09-30 10:00:00');
+    const k = harian(w);
+    w.masukSemua(k, '2026-09-01', '2026-09-06'); // Sel–Min, termasuk Sabtu & Minggu
+    const s = slip(w, k, '2026-08-30', '2026-09-29', { potonganAlpaPerHari: 25_000, uangMakan: 150_000 });
+    expect([s.hadir, s.gajiPokok, s.potAlpa, s.uangMakan]).toEqual([6, 600_000, 0, 150_000]);
+    expect(s.catatanHitung).toContain('Gaji harian 6 hari × Rp100.000');
+    expect(s.gajiBersih).toBe(750_000);
+  });
+
+  it('gaji pokok 1.500.000 sebulan, upah harian kosong → 50.000/hari × 6 hari', () => {
+    const w = new Dunia('2026-09-30 10:00:00');
+    const k = harian(w, { gajiPokok: 1_500_000, upahHarian: 0 });
+    w.masukSemua(k, '2026-09-01', '2026-09-06');
+    const s = slip(w, k, '2026-08-30', '2026-09-29');
+    expect([s.upahHarian, s.hadir, s.gajiPokok]).toEqual([50_000, 6, 300_000]);
+    expect(s.catatanHitung).toContain('Gaji harian 6 hari × Rp50.000');
+  });
+
+  it('tidak punya hari libur: Minggu & libur nasional hari kerja biasa, bukan lembur sehari penuh', () => {
+    const w = new Dunia('2026-09-30 10:00:00');
+    w.libur['2026-09-07'] = 'Libur contoh';
+    const k = harian(w, { hariLiburMingguan: [0] }); // libur rutin diabaikan untuk harian
+    w.masukSemua(k, '2026-09-06', '2026-09-07'); // Minggu + libur nasional, 07:55–17:00
+    const hari = w.hariRekap(k, '2026-09-06', '2026-09-07');
+    expect([hari['2026-09-06'].status, hari['2026-09-07'].status]).toEqual(['hadir', 'hadir']);
+    const s = slip(w, k, '2026-08-30', '2026-09-29');
+    expect([s.hadir, s.gajiPokok, jamLembur(s)]).toEqual([2, 200_000, 0]);
+  });
+
+  it('tanpa prorata walau masuk di tengah periode; upah kosong → 0 dengan catatan', () => {
+    const w = new Dunia('2026-09-30 10:00:00');
+    const k = harian(w, { tanggalMasuk: '2026-09-20', upahHarian: 0 });
+    w.masukSemua(k, '2026-09-20', '2026-09-22');
+    const s = slip(w, k, '2026-08-30', '2026-09-29');
+    expect([s.hadir, s.gajiPokok]).toEqual([3, 0]);
+    expect(s.catatanHitung).toContain('Upah harian belum diisi');
+    expect(s.catatanHitung ?? '').not.toContain('prorata');
+  });
+});
+
 describe('upah harian, telat sebulan, lembur per jam', () => {
   let w: Dunia;
   let k: KaryawanGaji;

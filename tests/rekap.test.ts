@@ -17,12 +17,12 @@ describe('tentukanMasukPulang', () => {
   it('hanya scan pulang', () => expect(tentukanMasukPulang(scans([['17:00', 1]]), 60)).toEqual([null, '17:00:00']));
 });
 
-describe('status harian (pekerja harian, jadwal umum 08:00–17:00 Senin–Jumat)', () => {
+describe('status harian (pekerja kontrak, jadwal umum 08:00–17:00 Senin–Jumat)', () => {
   let w: Dunia;
   let k: KaryawanAbsen;
   beforeEach(() => {
     w = new Dunia('2026-10-21 12:00:00');
-    k = w.tambah({ pin: '1', nama: 'Andi', jenisPekerja: 'Harian' });
+    k = w.tambah({ pin: '1', nama: 'Andi', jenisPekerja: 'Kontrak' });
   });
 
   it('tepat waktu dalam toleransi', () => {

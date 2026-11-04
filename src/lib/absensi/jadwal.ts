@@ -1,5 +1,5 @@
 import { hariDalamMinggu, keMenit, type Tgl } from '../tanggal';
-import { pakaiJatahLibur, type JadwalKhusus, type JadwalUmum, type KaryawanAbsen, type ShiftAbsen } from './tipe';
+import { dibayarPerHari, pakaiJatahLibur, type JadwalKhusus, type JadwalUmum, type KaryawanAbsen, type ShiftAbsen } from './tipe';
 
 /** Jam kerja seorang karyawan pada satu tanggal. Jam dalam menit sejak tengah malam. */
 export interface Jadwal {
@@ -33,6 +33,7 @@ const dariShift = (s: ShiftAbsen, hariKerja: boolean, ditebak = false, ditukar =
  *  2. hari libur nasional/perusahaan
  *  3. libur rutin mingguan karyawan (atau bukan hari kerja di jadwal umum bila tidak diisi);
  *     karyawan bulanan tidak punya libur rutin (bebas memilih libur, lihat jatah-libur.ts)
+ *  Karyawan harian tidak punya hari libur (2 & 3 dilewati): setiap hari hari kerja, dibayar per hari masuk.
  *  4. shift bawaan karyawan
  *  5. belum punya shift → ditebak dari scan pertama (shift aktif dengan jam masuk terdekat, maks. 2 jam),
  *     selain itu jam jadwal umum. Tebakan hanya cadangan; shift yang sudah ditentukan tidak pernah ditimpa.
@@ -53,10 +54,11 @@ export class JadwalHarian {
     if (khusus?.libur) return this.hariLibur(bawaan, 'Libur (jadwal)', 'jadwal', true);
     const tukar = khusus?.shiftId ? this.shiftPerId.get(khusus.shiftId) : undefined;
     if (tukar) return dariShift(tukar, true, false, true);
-    if (this.libur[tgl] !== undefined) return this.hariLibur(bawaan, this.libur[tgl], 'nasional');
+    const harian = dibayarPerHari(k);
+    if (!harian && this.libur[tgl] !== undefined) return this.hariLibur(bawaan, this.libur[tgl], 'nasional');
 
     const rutin = k.hariLiburMingguan;
-    const hariKerja = pakaiJatahLibur(k) || (Array.isArray(rutin)
+    const hariKerja = harian || pakaiJatahLibur(k) || (Array.isArray(rutin)
       ? !rutin.map(Number).includes(hariDalamMinggu(tgl))
       : hariKerjaUmum(this.umum, tgl));
     if (!hariKerja) return this.hariLibur(bawaan, null, 'rutin');

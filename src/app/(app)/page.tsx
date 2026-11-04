@@ -19,7 +19,7 @@ const URUTAN: Record<string, number> = {
   libur_jatah: 9, belum_mulai: 9, libur: 10, luar_masa_kerja: 11,
 };
 
-const grupLibur = (h: HariAbsen) => !h.hariKerja && !h.hadir();
+const grupLibur = (h: HariAbsen) => (!h.hariKerja || h.liburDijadwalkan) && !h.hadir();
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /** Judul kelompok baris di tabel Hari ini. */
@@ -71,7 +71,7 @@ export default async function HalamanHariIni({ searchParams }: { searchParams: P
   const nama = new Map(namaPin.map((x) => [x.pin, x.nama]));
 
   const ringkas = {
-    total: hari.length,
+    total: hari.filter((h) => h.hadir() || !grupLibur(h)).length, // yang dijadwalkan masuk hari ini (yang libur tidak dihitung)
     hadir: hari.filter((h) => h.hadir()).length,
     telat: hari.filter((h) => h.status === 'telat').length,
     belum: hari.filter((h) => h.status === 'belum_hadir' || h.status === 'alpa').length,
@@ -144,7 +144,7 @@ export default async function HalamanHariIni({ searchParams }: { searchParams: P
 
         <div className="ab-grid-2">
           <section className="ab-card">
-            <div className="ab-card-head"><h2>Daftar karyawan</h2><span className="ab-muted ab-small">{ringkas.total} orang</span></div>
+            <div className="ab-card-head"><h2>Daftar karyawan</h2><span className="ab-muted ab-small">{hari.length} orang</span></div>
             <div className="ab-table-wrap">
               <table className="ab-table">
                 <thead>
@@ -190,7 +190,7 @@ export default async function HalamanHariIni({ searchParams }: { searchParams: P
                             {h.pulangCepatMenit > 0 && `Pulang cepat ${formatMenit(h.pulangCepatMenit)}. `}
                             {h.tanpaScanMasuk && 'Tidak scan masuk. '}
                             {h.dikoreksi && <span className="ab-tag">dikoreksi</span>} {h.catatan}
-                            {kelola && h.hariKerja && ['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) && <>
+                            {kelola && h.hariKerja && !h.liburDijadwalkan && ['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) && <>
                               {' '}<Link className="ab-nowrap" href={`/izin/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ izin</Link> ·{' '}
                               <Link className="ab-nowrap" href={`/koreksi/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ koreksi</Link>
                             </>}

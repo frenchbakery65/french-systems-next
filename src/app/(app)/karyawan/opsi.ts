@@ -14,5 +14,6 @@ export async function opsiForm() {
     departemen,
     shift: shift.map((s) => ({ id: s.id, aktif: s.aktif, label: `${s.kode} · ${s.nama} (${s.jamMasuk.slice(0, 5)}–${s.jamPulang.slice(0, 5)})` })),
     jamKerjaPerHari: aturan.jamKerjaPerHari,
+    hariPerBulan: aturan.hariPerBulan,
   };
 }

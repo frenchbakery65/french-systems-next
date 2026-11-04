@@ -53,6 +53,8 @@ export class HariAbsen {
   shiftDitebak = false;
   /** Jadwal hari itu ditukar lewat Jadwal shift (bukan shift bawaan). */
   shiftDitukar = false;
+  /** Karyawan bulanan diberi libur di Jadwal shift pada tanggal ini (libur pilihan, memakai jatah). */
+  liburDijadwalkan = false;
   menitMasukJadwal = 0;
   menitPulangJadwal = 0;
   /** Karyawan bulanan: hari ini memakai jatah libur (tidak masuk, atau izin/sakit yang mengurangi jatah). */
@@ -245,6 +247,7 @@ export class Perhitungan {
     const bulanan = pakaiJatahLibur(k);
     if (bulanan && !jd.hariKerja && jd.sebabLibur !== 'nasional') {
       hari.hariKerja = true; // libur per tanggal di Jadwal shift = libur pilihan, memakai jatah
+      hari.liburDijadwalkan = jd.sebabLibur === 'jadwal';
     }
     const adaKehadiran = Boolean(masuk || pulang);
     const { tanggal: hariIni, jam } = this.data.sekarang;
@@ -272,6 +275,11 @@ export class Perhitungan {
       hari.status = izin.jenis as StatusHari;
       hari.catatan = izin.keterangan ?? '';
       hari.pakaiJatah = bulanan && izin.kurangiJatah && !IZIN_TANPA_JATAH.includes(izin.jenis);
+    } else if (hari.liburDijadwalkan) {
+      // sudah direncanakan libur: langsung libur sejak awal hari, tidak menunggu jam pulang lewat
+      hari.status = 'libur_jatah';
+      hari.pakaiJatah = true;
+      if (jd.liburKet) hari.tambahCatatan(jd.liburKet);
     } else if (key > hariIni || (key === hariIni && menitSekarang < jd.masuk)) {
       hari.status = 'belum_mulai'; // jam masuk shift belum tiba
     } else if (key === hariIni && menitSekarang < jd.pulang) {

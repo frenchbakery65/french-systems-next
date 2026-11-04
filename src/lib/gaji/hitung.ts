@@ -7,6 +7,7 @@
  *   (upah per jam = upah harian ÷ jam kerja per hari; dipakai untuk lembur dan potongan telat)
  *   Karyawan bulanan: tidak ada "tidak hadir"; libur melebihi jatah × upah harian masuk ke pot_alpa
  *   Karyawan bulanan dipukul rata 30 hari (hari per bulan): gaji per hari = gaji pokok ÷ 30, prorata = × hari aktif (maks. 30) ÷ 30
+ *   Karyawan harian: gaji pokok = upah harian × hari masuk (tanpa prorata); hari tidak masuk tidak dibayar, jadi tidak ada potongan tidak hadir
  *   Uang makan: nominal per bulan dari Pengaturan gaji, dipukul rata untuk semua karyawan (tanpa prorata; penyesuaian lewat potongan lain)
  *   T. loyalitas: nominal tetap dari data karyawan
  *
@@ -16,7 +17,7 @@ import { maxTgl, minTgl, tambahHari, type Tgl } from '../tanggal';
 import { hariKerjaUmum } from '../absensi/jadwal';
 import { hariAktif, jatahPeriode, panjangPeriode } from '../absensi/jatah-libur';
 import type { RekapKaryawan } from '../absensi/perhitungan';
-import { pakaiJatahLibur, type AturanAbsen, type JadwalUmum, type KaryawanAbsen } from '../absensi/tipe';
+import { dibayarPerHari, pakaiJatahLibur, type AturanAbsen, type JadwalUmum, type KaryawanAbsen } from '../absensi/tipe';
 import { durasi, rp } from '../format';
 import { menitTelatDipotong, upah } from './upah';
 
@@ -86,13 +87,15 @@ export interface KonteksPeriode {
 export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode, manual: Manual = MANUAL_KOSONG): Slip {
   const { aturan, mulai, selesai } = p;
   const bulanan = pakaiJatahLibur(k);
+  const harian = dibayarPerHari(k);
   const catatan: string[] = [];
 
   // Gaji pokok, prorata jika masuk/keluar di tengah periode
   // (bulanan: dipukul rata 30 hari = hari per bulan, apa pun panjang periodenya; hari aktif maksimal 30)
+  // Harian: tidak memakai gaji pokok bulanan, lihat di bawah (upah harian × hari masuk)
   let gajiPokok = k.gajiPokok;
   const pembagi = bulanan ? Math.max(1, aturan.hariPerBulan) : hariKerjaRentang(mulai, selesai, p.jadwal, p.libur);
-  if (aturan.prorataGajiPokok && pembagi > 0) {
+  if (!harian && aturan.prorataGajiPokok && pembagi > 0) {
     const awal = k.tanggalMasuk ? maxTgl(k.tanggalMasuk, mulai) : mulai;
     const akhir = k.tanggalKeluar ? minTgl(k.tanggalKeluar, selesai) : selesai;
     if (awal > mulai || akhir < selesai) {
@@ -102,6 +105,10 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
     }
   }
   const [upahHarian, upahPerJam] = upah(k, aturan, catatan);
+  if (harian) {
+    gajiPokok = upahHarian * r.hadir;
+    catatan.push(upahHarian ? `Gaji harian ${r.hadir} hari × Rp${rp(upahHarian)}` : 'Upah harian belum diisi di data karyawan');
+  }
   const libur = bulanan ? { jatah: r.jatahLibur ?? 0, terpakai: r.liburTerpakai, kelebihan: r.liburLebih() } : null;
   if (bulanan && hariAktif(k, mulai, selesai) < panjangPeriode(mulai, selesai)) {
     catatan.push(`Jatah libur prorata ${jatahPeriode(k, mulai, selesai)} hari (aktif ${hariAktif(k, mulai, selesai)} dari ${panjangPeriode(mulai, selesai)} hari)`);
@@ -138,7 +145,8 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
         : ''}`);
     }
   } else {
-    potAlpa = r.alpa * aturan.potonganAlpaPerHari;
+    // harian: hari tidak masuk sudah tidak dibayar, jadi tidak dipotong lagi
+    potAlpa = harian ? 0 : r.alpa * aturan.potonganAlpaPerHari;
   }
 
   return hitungTotal({

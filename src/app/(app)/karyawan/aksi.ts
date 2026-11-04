@@ -69,6 +69,11 @@ export async function simpanKaryawan(id: number | null, _: StateForm, form: Form
     return { pesan: periksa, galat: { tanggalKeluar: 'Tanggal berhenti sudah lewat, tapi karyawan masih dicentang Aktif. Hilangkan centang Aktif, atau kosongkan tanggal berhenti jika masih bekerja.' } };
   }
 
+  // Harian dibayar upah harian × hari masuk (upah harian = gaji pokok ÷ hari per bulan bila kosong): salah satu wajib diisi
+  if (bisaGaji(u) && d.jenisPekerja === 'Harian' && d.upahHarian <= 0 && d.gajiPokok <= 0) {
+    return { pesan: periksa, galat: { gajiPokok: 'Isi gaji pokok per bulan (atau upah harian). Karyawan harian dibayar per hari masuk.' } };
+  }
+
   const pinDipakai = await db.$count(schema.karyawan, and(eq(schema.karyawan.pin, d.pin), id ? ne(schema.karyawan.id, id) : undefined));
   if (pinDipakai) return { pesan: periksa, galat: { pin: 'PIN ini sudah dipakai karyawan lain.' } };
 
@@ -93,10 +98,10 @@ export async function simpanKaryawan(id: number | null, _: StateForm, form: Form
       .onConflictDoUpdate({ target: schema.departemen.nama, set: { nama: departemenBaru } }).returning({ id: schema.departemen.id });
     d.departemenId = dep.id;
   }
-  // Karyawan bulanan tidak punya libur rutin
+  // Karyawan bulanan & harian tidak punya libur rutin
   const nilai = {
     ...d,
-    hariLiburMingguan: d.jenisPekerja === 'Bulanan' || !hariLiburMingguan.length ? null : hariLiburMingguan,
+    hariLiburMingguan: d.jenisPekerja === 'Bulanan' || d.jenisPekerja === 'Harian' || !hariLiburMingguan.length ? null : hariLiburMingguan,
     updatedAt: new Date().toISOString(),
   };
   if (id) await db.update(schema.karyawan).set(nilai).where(eq(schema.karyawan.id, id));

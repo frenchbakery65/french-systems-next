@@ -15,6 +15,7 @@ interface Props {
   departemen: { id: number; nama: string }[];
   shift: { id: number; label: string; aktif: boolean }[];
   jamKerjaPerHari: number;
+  hariPerBulan: number;
   pinAwal?: string;
   /** Boleh melihat & mengubah bagian Gaji (Admin/HRD). Admin absensi tidak. */
   gaji: boolean;
@@ -32,18 +33,23 @@ function Uang({ name, label, nilai, bantuan, galat }: { name: string; label: str
   );
 }
 
-export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, pinAwal, gaji }: Props) {
+export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, hariPerBulan, pinAwal, gaji }: Props) {
   const [state, kirim, menunggu] = useFormAksi<StateForm>(simpanKaryawan.bind(null, k?.id ?? null), null);
   const [jenis, setJenis] = useState(k?.jenisPekerja ?? 'Bulanan');
   const [upahHarian, setUpahHarian] = useState(k?.upahHarian ?? 0);
+  const [gajiPokok, setGajiPokok] = useState(k?.gajiPokok ?? 0);
   const g = state?.galat ?? {};
   const libur = new Set(k?.hariLiburMingguan ?? []);
-  const perJam = upahHarian > 0 ? Math.round(upahHarian / Math.max(0.01, jamKerjaPerHari)) : 0;
+  // upah harian efektif: isian sendiri, atau gaji pokok ÷ hari per bulan (sama dengan hitungan slip)
+  const harianEfektif = upahHarian > 0 ? upahHarian : Math.round(gajiPokok / Math.max(1, hariPerBulan));
+  const perJam = harianEfektif > 0 ? Math.round(harianEfektif / Math.max(0.01, jamKerjaPerHari)) : 0;
+  const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
 
   return (
     <form onSubmit={kirim} className="ab-form" onChange={(e) => {
       const t = e.target as unknown as HTMLInputElement;
       if (t.name === 'upahHarian') setUpahHarian(Number(t.value.replace(/\D/g, '') || 0));
+      if (t.name === 'gajiPokok') setGajiPokok(Number(t.value.replace(/\D/g, '') || 0));
     }}>
       {state?.pesan && <p className="ab-callout" role="alert">{state.pesan}</p>}
       <section className="ab-card ab-form">
@@ -92,13 +98,15 @@ export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, pinAwal, g
               <span className="ab-pilihan">
                 {HARI.map(([n, nama]) => (
                   <label key={n} className="ab-check">
-                    <input type="checkbox" name="hariLiburMingguan" value={n} defaultChecked={libur.has(n)} disabled={jenis === 'Bulanan'} /> {nama}
+                    <input type="checkbox" name="hariLiburMingguan" value={n} defaultChecked={libur.has(n)} disabled={jenis === 'Bulanan' || jenis === 'Harian'} /> {nama}
                   </label>
                 ))}
               </span>
               <small>{jenis === 'Bulanan'
                 ? 'Karyawan bulanan bebas memilih hari libur, jadi libur rutin tidak dipakai (diatur lewat jatah libur di bagian Gaji).'
-                : 'Kosongkan untuk mengikuti hari kerja di jadwal umum.'}</small>
+                : jenis === 'Harian'
+                  ? 'Karyawan harian tidak punya hari libur: setiap hari masuk dibayar, hari tidak masuk tidak dibayar.'
+                  : 'Kosongkan untuk mengikuti hari kerja di jadwal umum.'}</small>
             </fieldset>
           </div>
         </div>
@@ -126,10 +134,13 @@ export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, pinAwal, g
           <h3>Gaji</h3>
           <p className="ab-small ab-muted" style={{ margin: '0 0 10px' }}>Komponen tetap yang dipakai setiap periode gaji. Uang makan diatur sama rata di Pengaturan gaji. Tunjangan profesi, bonus, kasbon, dan potongan lain diisi per periode di halaman Periode gaji.</p>
           <div className="ab-form-grid">
-            <Uang name="gajiPokok" label="Gaji pokok (per bulan)" nilai={k?.gajiPokok} galat={g.gajiPokok} />
+            <Uang name="gajiPokok" label={jenis === 'Harian' ? 'Gaji pokok (per bulan, 30 hari)' : 'Gaji pokok (per bulan)'} nilai={k?.gajiPokok} galat={g.gajiPokok}
+              bantuan={jenis === 'Harian'
+                ? `Dibayar per hari masuk: ${harianEfektif ? `${rupiah(harianEfektif)}/hari` : 'gaji pokok ÷ ' + hariPerBulan + ' per hari'} × jumlah hari masuk dalam periode.`
+                : undefined} />
             <Uang name="upahHarian" label="Upah harian" nilai={k?.upahHarian} galat={g.upahHarian}
-              bantuan={perJam ? `Upah per jam = upah harian ÷ ${jamKerjaPerHari} jam = Rp${perJam.toLocaleString('id-ID')}/jam`
-                : `Upah per jam = upah harian ÷ ${jamKerjaPerHari} jam. Jika kosong, dihitung dari gaji pokok.`} />
+              bantuan={`${upahHarian > 0 ? '' : `Kosong = gaji pokok ÷ ${hariPerBulan}${harianEfektif ? ` = ${rupiah(harianEfektif)}` : ''}. `}`
+                + (perJam ? `Per jam (lembur & telat) = ${rupiah(perJam)}.` : `Per jam = upah harian ÷ ${jamKerjaPerHari} jam.`)} />
             <Uang name="tarifLemburPerJam" label="Upah lembur per jam (khusus)" nilai={k?.tarifLemburPerJam} bantuan="Biarkan 0 agar otomatis memakai upah per jam." />
             <label className="ab-field">
               <span>Jenis pekerja</span>

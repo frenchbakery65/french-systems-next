@@ -100,8 +100,23 @@ describe('jatah libur karyawan bulanan', () => {
     expect(cek(b, '2026-09-01', '2026-09-30')).toEqual([5, 3]);
   });
 
-  it('karyawan harian tidak terpengaruh', () => {
-    const k = w.tambah({ jenisPekerja: 'Harian', hariLiburMingguan: [0, 6] });
+  it('libur dari Jadwal shift langsung libur hari ini, tanpa menunggu jam pulang', () => {
+    const pagi = new Dunia('2026-10-21 06:00:00'); // sebelum jam masuk 08:00
+    const k = pagi.tambah({ jenisPekerja: 'Bulanan', gajiPokok: 2_700_000, shiftId: 4 });
+    expect(pagi.hari(k, '2026-10-21').status).toBe('belum_mulai');
+    pagi.jadwalKhusus.push({ karyawanId: k.id, tanggal: '2026-10-21', shiftId: null, libur: true });
+    for (const jam of ['06:00:00', '10:00:00', '20:00:00']) {
+      pagi.sekarang = `2026-10-21 ${jam}`;
+      const h = pagi.hari(k, '2026-10-21');
+      expect([h.status, h.liburDijadwalkan, h.pakaiJatah], jam).toEqual(['libur_jatah', true, true]);
+    }
+    // tetap masuk walau dijadwalkan libur → dihitung hadir
+    pagi.log(k, '2026-10-21 07:55', 0);
+    expect(pagi.hari(k, '2026-10-21').status).toBe('hadir');
+  });
+
+  it('karyawan kontrak tidak terpengaruh', () => {
+    const k = w.tambah({ jenisPekerja: 'Kontrak', hariLiburMingguan: [0, 6] });
     w.masukSemua(k, '2026-09-01', '2026-09-30', ['2026-09-02', '2026-09-03', '2026-09-04']);
     const r = w.hitung('2026-09-01', '2026-09-30', k).rekap()[0];
     expect([r.alpa, r.jatahLibur, r.liburTerpakai, r.hariKerja]).toEqual([3, null, 0, 22]);

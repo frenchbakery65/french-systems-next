@@ -18,7 +18,7 @@ export function karyawan(lain: Partial<KaryawanAbsen> = {}): KaryawanAbsen {
   const pin = String(++pinBerikut);
   return {
     id: pinBerikut, pin, nama: `K${pin}`, departemen: null, departemenId: null, shiftId: null, hariLiburMingguan: null,
-    jenisPekerja: 'Harian', tanggalMasuk: null, tanggalKeluar: null, aktif: true, jatahLibur: 2, gajiPokok: 0, upahHarian: 0, ...lain,
+    jenisPekerja: 'Kontrak', tanggalMasuk: null, tanggalKeluar: null, aktif: true, jatahLibur: 2, gajiPokok: 0, upahHarian: 0, ...lain,
   };
 }
 
