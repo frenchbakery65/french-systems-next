@@ -180,19 +180,17 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
 export const slipPakaiJatah = (s: Pick<Slip, 'jenisPekerja' | 'alpa' | 'jatahLibur' | 'liburTerpakai'>) =>
   s.jenisPekerja === 'Bulanan' && !s.alpa && Boolean(s.jatahLibur || s.liburTerpakai);
 
-/** "libur lebih 2 hari × 90.000", "tidak masuk 2 hari (…)" (harian), "tidak hadir 1 hari", atau null. */
-export function keteranganTidakMasuk(s: Pick<Slip, 'liburLebih' | 'alpa' | 'upahHarian' | 'potAlpa' | 'jenisPekerja'>): string | null {
-  if (s.liburLebih) return `libur lebih ${s.liburLebih} hari × ${rp(s.upahHarian)}`;
-  if (s.jenisPekerja === 'Harian' && s.alpa) return `tidak masuk ${s.alpa} hari (tidak dibayar di gaji pokok)`;
-  return s.alpa ? `tidak hadir ${s.alpa} hari` : null;
+/** Keterangan potongan tidak masuk di slip: "libur lebih 2 hari", "tidak masuk 2 hari" (harian), "tidak hadir 1 hari", atau null. */
+export function keteranganTidakMasuk(s: Pick<Slip, 'liburLebih' | 'alpa' | 'jenisPekerja'>): string | null {
+  if (s.liburLebih) return `libur lebih ${s.liburLebih} hari`;
+  if (!s.alpa) return null;
+  return s.jenisPekerja === 'Harian' ? `tidak masuk ${s.alpa} hari` : `tidak hadir ${s.alpa} hari`;
 }
 
-/** "telat 1 jam 45 mnt, dipotong 1 jam × 10.000/jam", "telat 45 mnt (di bawah batas)", atau cara lama "telat 3×". */
-export function keteranganTelat(s: Pick<Slip, 'telat' | 'menitTelat' | 'menitTelatDipotong' | 'potTelat' | 'upahPerJam'>): string | null {
+/** Keterangan telat di slip: total waktu telat ("telat 6 jam 30 mnt"), atau jumlah kali untuk slip lama ("telat 3×"). */
+export function keteranganTelat(s: Pick<Slip, 'telat' | 'menitTelat'>): string | null {
   if (!s.telat) return null;
-  if (!s.menitTelat || (!s.menitTelatDipotong && s.potTelat)) return `telat ${s.telat}×`;
-  if (!s.menitTelatDipotong) return `telat ${durasi(s.menitTelat)} (di bawah batas)`;
-  return `telat ${durasi(s.menitTelat)}, dipotong ${durasi(s.menitTelatDipotong)} × ${rp(s.upahPerJam)}/jam`;
+  return s.menitTelat ? `telat ${durasi(s.menitTelat)}` : `telat ${s.telat}×`;
 }
 
 /** 1.5 → "1,5"; 4 → "4". */

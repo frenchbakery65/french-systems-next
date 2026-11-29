@@ -1,6 +1,6 @@
 /** Port dari GajiTest, GajiUpahHarianTest, JatahLiburTest (bagian gaji), dan RekapGajiTest. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { hitungSlip, hitungTotal, jamLembur, keteranganTelat, MANUAL_KOSONG, type AturanGaji, type KaryawanGaji, type Manual } from '@/lib/gaji/hitung';
+import { hitungSlip, hitungTotal, jamLembur, keteranganTelat, keteranganTidakMasuk, MANUAL_KOSONG, type AturanGaji, type KaryawanGaji, type Manual } from '@/lib/gaji/hitung';
 import { baris, judulPeriode, periksa, selTotal, susun, total, LABEL_TOTAL } from '@/lib/gaji/rekap';
 import type { KaryawanAbsen } from '@/lib/absensi/tipe';
 import { tambahHari } from '@/lib/tanggal';
@@ -106,6 +106,7 @@ describe('karyawan harian: periode dianggap 30 hari, gaji = (30 − tidak masuk)
     const s = slip(w, k, M, S, { potonganAlpaPerHari: 25_000 });
     expect([s.hadir, s.alpa, s.upahHarian, s.gajiPokok, s.potAlpa, s.gajiBersih]).toEqual([29, 2, 33_333, 933_333, 0, 933_333]);
     expect(s.catatanHitung).toContain('Gaji harian 28 hari × Rp33.333 (30 hari − 2 tidak masuk)');
+    expect(keteranganTidakMasuk(s)).toBe('tidak masuk 2 hari');
   });
 
   it('upah harian diisi sendiri: dibayar hari × upah harian', () => {
@@ -162,7 +163,7 @@ describe('upah harian, telat sebulan, lembur per jam', () => {
     absen('2026-09-01', '08:30:00'); absen('2026-09-02', '09:30:00');
     const x = s();
     expect([x.upahHarian, x.upahPerJam, x.telat, x.menitTelat, x.menitTelatDipotong, x.potTelat]).toEqual([90000, 10000, 2, 120, 120, 20000]);
-    expect(keteranganTelat(x)).toBe('telat 2 jam, dipotong 2 jam × 10.000/jam');
+    expect(keteranganTelat(x)).toBe('telat 2 jam'); // slip hanya menulis total waktu, tanpa perkalian rupiah
   });
 
   it('telat di bawah batas tidak dipotong', () => {
@@ -170,7 +171,7 @@ describe('upah harian, telat sebulan, lembur per jam', () => {
     const x = s();
     expect([x.menitTelat, x.menitTelatDipotong, x.potTelat]).toEqual([45, 0, 0]);
     expect(x.catatanHitung).toContain('Telat 45 mnt belum mencapai 1 jam, tidak dipotong');
-    expect(keteranganTelat(x)).toBe('telat 45 mnt (di bawah batas)');
+    expect(keteranganTelat(x)).toBe('telat 45 mnt');
   });
 
   it('telat dibulatkan ke bawah per jam', () => {
@@ -196,7 +197,8 @@ describe('upah harian, telat sebulan, lembur per jam', () => {
     absen('2026-09-01', '08:30:00'); absen('2026-09-02', '09:30:00');
     const x = s({ metodePotonganTelat: 'per_kali' });
     expect([x.telat, x.menitTelatDipotong, x.potTelat]).toEqual([2, 0, 5000]);
-    expect(keteranganTelat(x)).toBe('telat 2×');
+    expect(keteranganTelat(x)).toBe('telat 2 jam');
+    expect(keteranganTelat({ telat: 3, menitTelat: 0 })).toBe('telat 3×'); // slip lama tanpa menit telat
   });
 });
 
@@ -227,6 +229,7 @@ describe('gaji bulanan: jatah libur & dipukul rata 30 hari', () => {
       expect(x.gajiBersih).toBe(2700000 - potongan);
     }
     expect(slip(w, b, '2026-10-01', '2026-10-31').catatanHitung).toContain('Libur 3 hari, jatah 2 → dipotong 1 × Rp90.000');
+    expect(keteranganTidakMasuk(slip(w, b, '2026-10-01', '2026-10-31'))).toBe('libur lebih 1 hari');
   });
 
   it('uang makan & tunjangan loyalitas tetap penuh walau libur lebih', () => {

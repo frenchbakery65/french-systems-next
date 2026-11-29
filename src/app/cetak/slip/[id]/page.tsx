@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { halamanGaji } from '@/lib/auth/sesi';
 import { durasi, rp } from '@/lib/format';
-import { formatJam, jamLembur, keteranganTelat, keteranganTidakMasuk, slipPakaiJatah } from '@/lib/gaji/hitung';
+import { keteranganTelat, keteranganTidakMasuk, slipPakaiJatah } from '@/lib/gaji/hitung';
 import { periodeAtau404, slipPeriode } from '@/lib/gaji/muat';
 import { segarkan } from '@/lib/gaji/periode-db';
 import { namaPerusahaan, pengaturanGaji } from '@/lib/pengaturan';
@@ -55,13 +55,11 @@ export default async function CetakSlip({ params, searchParams }: { params: Prom
             <div className="isi">
               <table className="r"><tbody>
                 <tr className="h"><td colSpan={3}>PENERIMAAN</td></tr>
-                <tr><td className="sub">1. Gaji pokok</td><td className="ket">{s.jenisPekerja === 'Harian' && s.upahHarian
-                  ? `${Math.round(s.gajiPokok / s.upahHarian)} hari × ${rp(s.upahHarian)}`
-                  : s.upahHarian ? `upah harian ${rp(s.upahHarian)} · ${rp(s.upahPerJam)}/jam` : ''}</td><td className="n">{rp(s.gajiPokok)}</td></tr>
+                <tr><td className="sub">1. Gaji pokok</td><td /><td className="n">{rp(s.gajiPokok)}</td></tr>
                 <tr><td className="sub">2. Tunjangan profesi</td><td /><td className="n">{rp(s.tunjanganProfesi)}</td></tr>
                 <tr><td className="sub">3. Tunjangan loyalitas</td><td /><td className="n">{rp(s.tunjanganLoyalitas)}</td></tr>
                 <tr><td className="sub">4. Uang makan</td><td /><td className="n">{rp(s.uangMakan)}</td></tr>
-                <tr><td className="sub">5. Lembur</td><td className="ket">{jamLembur(s) ? `${formatJam(jamLembur(s))} jam × ${rp(s.tarifLembur)}` : ''}</td><td className="n">{rp(s.upahLembur)}</td></tr>
+                <tr><td className="sub">5. Lembur</td><td /><td className="n">{rp(s.upahLembur)}</td></tr>
                 <tr><td className="sub">6. Bonus</td><td /><td className="n">{rp(s.bonus)}</td></tr>
                 <tr className="garis total"><td>TOTAL PENERIMAAN</td><td /><td className="n">{rp(s.totalPenerimaan)}</td></tr>
 
