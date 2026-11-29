@@ -69,9 +69,9 @@ export async function simpanKaryawan(id: number | null, _: StateForm, form: Form
     return { pesan: periksa, galat: { tanggalKeluar: 'Tanggal berhenti sudah lewat, tapi karyawan masih dicentang Aktif. Hilangkan centang Aktif, atau kosongkan tanggal berhenti jika masih bekerja.' } };
   }
 
-  // Harian dibayar upah harian × hari masuk (upah harian = gaji pokok ÷ hari per bulan bila kosong): salah satu wajib diisi
+  // Harian dipotong upah harian per hari tidak masuk (upah harian = gaji pokok ÷ hari per bulan bila kosong): salah satu wajib diisi
   if (bisaGaji(u) && d.jenisPekerja === 'Harian' && d.upahHarian <= 0 && d.gajiPokok <= 0) {
-    return { pesan: periksa, galat: { gajiPokok: 'Isi gaji pokok per bulan (atau upah harian). Karyawan harian dibayar per hari masuk.' } };
+    return { pesan: periksa, galat: { gajiPokok: 'Isi gaji pokok per bulan (atau upah harian). Karyawan harian dipotong upah harian untuk setiap hari tidak masuk.' } };
   }
 
   const pinDipakai = await db.$count(schema.karyawan, and(eq(schema.karyawan.pin, d.pin), id ? ne(schema.karyawan.id, id) : undefined));

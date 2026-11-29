@@ -105,7 +105,7 @@ export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, hariPerBul
               <small>{jenis === 'Bulanan'
                 ? 'Karyawan bulanan bebas memilih hari libur, jadi libur rutin tidak dipakai (diatur lewat jatah libur di bagian Gaji).'
                 : jenis === 'Harian'
-                  ? 'Karyawan harian tidak punya hari libur: setiap hari masuk dibayar, hari tidak masuk tidak dibayar.'
+                  ? 'Karyawan harian tidak punya hari libur: setiap hari tidak masuk dipotong upah harian.'
                   : 'Kosongkan untuk mengikuti hari kerja di jadwal umum.'}</small>
             </fieldset>
           </div>
@@ -136,7 +136,7 @@ export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, hariPerBul
           <div className="ab-form-grid">
             <Uang name="gajiPokok" label={jenis === 'Harian' ? 'Gaji pokok (per bulan, 30 hari)' : 'Gaji pokok (per bulan)'} nilai={k?.gajiPokok} galat={g.gajiPokok}
               bantuan={jenis === 'Harian'
-                ? `Dibayar per hari masuk: ${harianEfektif ? `${rupiah(harianEfektif)}/hari` : 'gaji pokok ÷ ' + hariPerBulan + ' per hari'} × jumlah hari masuk dalam periode.`
+                ? `Dibayar penuh per periode, dipotong ${harianEfektif ? `${rupiah(harianEfektif)}` : `gaji pokok ÷ ${hariPerBulan}`} untuk setiap hari tidak masuk (termasuk izin, sakit, cuti).`
                 : undefined} />
             <Uang name="upahHarian" label="Upah harian" nilai={k?.upahHarian} galat={g.upahHarian}
               bantuan={`${upahHarian > 0 ? '' : `Kosong = gaji pokok ÷ ${hariPerBulan}${harianEfektif ? ` = ${rupiah(harianEfektif)}` : ''}. `}`

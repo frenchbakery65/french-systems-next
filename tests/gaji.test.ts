@@ -84,48 +84,62 @@ describe('potongan tidak hadir, prorata harian', () => {
   });
 });
 
-describe('karyawan harian: dibayar per hari masuk', () => {
+describe('karyawan harian: gaji pokok − tidak masuk × upah harian', () => {
   const harian = (w: Dunia, lain: Partial<KaryawanAbsen> = {}) =>
-    gajiK(w.tambah({ jenisPekerja: 'Harian', gajiPokok: 0, upahHarian: 100_000, shiftId: 4, ...lain }));
+    gajiK(w.tambah({ jenisPekerja: 'Harian', gajiPokok: 1_000_000, upahHarian: 0, shiftId: 4, tanggalMasuk: '2026-01-01', ...lain }));
+  // periode 31 hari (30 Sep – 30 Okt) agar terlihat bahwa yang dipotong hanya hari tidak masuk
+  const M = '2026-09-30';
+  const S = '2026-10-30';
 
-  it('6 hari masuk × upah harian, tanpa gaji pokok bulanan', () => {
-    const w = new Dunia('2026-09-30 10:00:00');
+  it('masuk penuh: gaji pokok utuh walau periode 31 hari', () => {
+    const w = new Dunia('2026-10-31 10:00:00');
     const k = harian(w);
-    w.masukSemua(k, '2026-09-01', '2026-09-06'); // Sel–Min, termasuk Sabtu & Minggu
-    const s = slip(w, k, '2026-08-30', '2026-09-29', { potonganAlpaPerHari: 25_000, uangMakan: 150_000 });
-    expect([s.hadir, s.gajiPokok, s.potAlpa, s.uangMakan]).toEqual([6, 600_000, 0, 150_000]);
-    expect(s.catatanHitung).toContain('Gaji harian 6 hari × Rp100.000');
-    expect(s.gajiBersih).toBe(750_000);
+    w.masukSemua(k, M, S);
+    const s = slip(w, k, M, S, { uangMakan: 150_000 });
+    expect([s.hadir, s.alpa, s.gajiPokok, s.potAlpa, s.gajiBersih]).toEqual([31, 0, 1_000_000, 0, 1_150_000]);
   });
 
-  it('gaji pokok 1.500.000 sebulan, upah harian kosong → 50.000/hari × 6 hari', () => {
-    const w = new Dunia('2026-09-30 10:00:00');
-    const k = harian(w, { gajiPokok: 1_500_000, upahHarian: 0 });
-    w.masukSemua(k, '2026-09-01', '2026-09-06');
-    const s = slip(w, k, '2026-08-30', '2026-09-29');
-    expect([s.upahHarian, s.hadir, s.gajiPokok]).toEqual([50_000, 6, 300_000]);
-    expect(s.catatanHitung).toContain('Gaji harian 6 hari × Rp50.000');
+  it('tidak masuk 2 hari: dipotong 2 × (1.000.000 ÷ 30)', () => {
+    const w = new Dunia('2026-10-31 10:00:00');
+    const k = harian(w);
+    w.masukSemua(k, M, S, ['2026-10-05', '2026-10-12']);
+    const s = slip(w, k, M, S, { potonganAlpaPerHari: 25_000 });
+    expect([s.hadir, s.alpa, s.upahHarian, s.gajiPokok, s.potAlpa]).toEqual([29, 2, 33_333, 1_000_000, 66_666]);
+    expect(s.gajiBersih).toBe(933_334);
+    expect(s.catatanHitung).toContain('Tidak masuk 2 hari × Rp33.333');
+  });
+
+  it('izin, sakit, cuti, libur di Jadwal shift ikut dipotong; dinas luar tidak', () => {
+    const w = new Dunia('2026-10-31 10:00:00');
+    const k = harian(w, { gajiPokok: 1_500_000 });
+    const libur = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-06'];
+    w.masukSemua(k, M, S, libur);
+    for (const [tgl, jenis] of [['2026-10-01', 'izin'], ['2026-10-02', 'sakit'], ['2026-10-03', 'cuti'], ['2026-10-04', 'dinas']]) {
+      w.izin.push({ karyawanId: k.id, jenis, kurangiJatah: false, tanggalMulai: tgl, tanggalSelesai: tgl, keterangan: null });
+    }
+    w.jadwalKhusus.push({ karyawanId: k.id, tanggal: '2026-10-06', shiftId: null, libur: true });
+    const s = slip(w, k, M, S);
+    expect([s.alpa, s.potAlpa]).toEqual([4, 4 * 50_000]); // izin, sakit, cuti, libur jadwal
   });
 
   it('tidak punya hari libur: Minggu & libur nasional hari kerja biasa, bukan lembur sehari penuh', () => {
-    const w = new Dunia('2026-09-30 10:00:00');
-    w.libur['2026-09-07'] = 'Libur contoh';
+    const w = new Dunia('2026-10-31 10:00:00');
+    w.libur['2026-10-05'] = 'Libur contoh';
     const k = harian(w, { hariLiburMingguan: [0] }); // libur rutin diabaikan untuk harian
-    w.masukSemua(k, '2026-09-06', '2026-09-07'); // Minggu + libur nasional, 07:55–17:00
-    const hari = w.hariRekap(k, '2026-09-06', '2026-09-07');
-    expect([hari['2026-09-06'].status, hari['2026-09-07'].status]).toEqual(['hadir', 'hadir']);
-    const s = slip(w, k, '2026-08-30', '2026-09-29');
-    expect([s.hadir, s.gajiPokok, jamLembur(s)]).toEqual([2, 200_000, 0]);
+    w.masukSemua(k, '2026-10-04', '2026-10-05'); // Minggu + libur nasional
+    const hari = w.hariRekap(k, '2026-10-04', '2026-10-05');
+    expect([hari['2026-10-04'].status, hari['2026-10-05'].status]).toEqual(['hadir', 'hadir']);
+    w.masukSemua(k, M, S);
+    expect(jamLembur(slip(w, k, M, S))).toBe(0);
   });
 
-  it('tanpa prorata walau masuk di tengah periode; upah kosong → 0 dengan catatan', () => {
-    const w = new Dunia('2026-09-30 10:00:00');
-    const k = harian(w, { tanggalMasuk: '2026-09-20', upahHarian: 0 });
-    w.masukSemua(k, '2026-09-20', '2026-09-22');
-    const s = slip(w, k, '2026-08-30', '2026-09-29');
-    expect([s.hadir, s.gajiPokok]).toEqual([3, 0]);
-    expect(s.catatanHitung).toContain('Upah harian belum diisi');
-    expect(s.catatanHitung ?? '').not.toContain('prorata');
+  it('masuk di tengah periode: prorata 30 hari, lalu potong hari tidak masuk', () => {
+    const w = new Dunia('2026-10-31 10:00:00');
+    const k = harian(w, { gajiPokok: 1_500_000, tanggalMasuk: '2026-10-16' }); // aktif 15 hari
+    w.masukSemua(k, '2026-10-16', S, ['2026-10-20']);
+    const s = slip(w, k, M, S);
+    expect([s.gajiPokok, s.alpa, s.potAlpa]).toEqual([750_000, 1, 50_000]);
+    expect(s.catatanHitung).toContain('Gaji pokok prorata 15/30 hari');
   });
 });
 

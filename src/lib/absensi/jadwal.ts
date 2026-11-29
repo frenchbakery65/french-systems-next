@@ -33,7 +33,7 @@ const dariShift = (s: ShiftAbsen, hariKerja: boolean, ditebak = false, ditukar =
  *  2. hari libur nasional/perusahaan
  *  3. libur rutin mingguan karyawan (atau bukan hari kerja di jadwal umum bila tidak diisi);
  *     karyawan bulanan tidak punya libur rutin (bebas memilih libur, lihat jatah-libur.ts)
- *  Karyawan harian tidak punya hari libur (2 & 3 dilewati): setiap hari hari kerja, dibayar per hari masuk.
+ *  Karyawan harian tidak punya hari libur (2 & 3 dilewati): setiap hari hari kerja, hari tidak masuk dipotong upah harian.
  *  4. shift bawaan karyawan
  *  5. belum punya shift → ditebak dari scan pertama (shift aktif dengan jam masuk terdekat, maks. 2 jam),
  *     selain itu jam jadwal umum. Tebakan hanya cadangan; shift yang sudah ditentukan tidak pernah ditimpa.

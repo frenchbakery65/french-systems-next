@@ -115,5 +115,5 @@ export const JENIS_PEKERJA = ['Bulanan', 'Harian', 'Kontrak', 'Magang'] as const
 /** Karyawan bulanan bebas memilih hari libur; libur melebihi jatah per periode dipotong gaji. */
 export const pakaiJatahLibur = (k: Pick<KaryawanAbsen, 'jenisPekerja'>) => k.jenisPekerja === 'Bulanan';
 
-/** Karyawan harian tidak punya hari libur: dibayar per hari masuk, hari tidak masuk tidak dibayar. */
+/** Karyawan harian tidak punya hari libur: setiap hari tidak masuk dipotong upah harian. */
 export const dibayarPerHari = (k: Pick<KaryawanAbsen, 'jenisPekerja'>) => k.jenisPekerja === 'Harian';
