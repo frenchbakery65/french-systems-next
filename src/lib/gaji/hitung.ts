@@ -7,8 +7,8 @@
  *   (upah per jam = upah harian ÷ jam kerja per hari; dipakai untuk lembur dan potongan telat)
  *   Karyawan bulanan: tidak ada "tidak hadir"; libur melebihi jatah × upah harian masuk ke pot_alpa
  *   Karyawan bulanan dipukul rata 30 hari (hari per bulan): gaji per hari = gaji pokok ÷ 30, prorata = × hari aktif (maks. 30) ÷ 30
- *   Karyawan harian: gaji pokok penuh (dipukul rata 30 hari seperti bulanan) − hari tidak masuk × upah harian;
- *   tidak masuk = tidak hadir, izin, sakit, cuti, atau libur di Jadwal shift (dinas luar dianggap bekerja)
+ *   Karyawan harian: setiap periode dianggap 30 hari; gaji pokok = (30 − hari tidak masuk) × upah harian
+ *   (prorata: hari aktif maks. 30); tidak masuk = tidak hadir, izin, sakit, cuti, atau libur di Jadwal shift (dinas luar = bekerja)
  *   Uang makan: nominal per bulan dari Pengaturan gaji, dipukul rata untuk semua karyawan (tanpa prorata; penyesuaian lewat potongan lain)
  *   T. loyalitas: nominal tetap dari data karyawan
  *
@@ -96,11 +96,11 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
 
   // Gaji pokok, prorata jika masuk/keluar di tengah periode
   // (bulanan: dipukul rata 30 hari = hari per bulan, apa pun panjang periodenya; hari aktif maksimal 30)
-  // (harian juga dipukul rata 30 hari; hari tidak masuk dipotong per hari di bawah)
+  // (harian juga dipukul rata 30 hari; gaji pokoknya dihitung dari hari dibayar di bawah)
   const rata = bulanan || harian;
   let gajiPokok = k.gajiPokok;
   const pembagi = rata ? Math.max(1, aturan.hariPerBulan) : hariKerjaRentang(mulai, selesai, p.jadwal, p.libur);
-  if (aturan.prorataGajiPokok && pembagi > 0) {
+  if (!harian && aturan.prorataGajiPokok && pembagi > 0) {
     const awal = k.tanggalMasuk ? maxTgl(k.tanggalMasuk, mulai) : mulai;
     const akhir = k.tanggalKeluar ? minTgl(k.tanggalKeluar, selesai) : selesai;
     if (awal > mulai || akhir < selesai) {
@@ -110,8 +110,15 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
     }
   }
   const [upahHarian, upahPerJam] = upah(k, aturan, catatan);
-  // Harian: setiap hari tidak masuk dipotong upah harian (dinas luar dianggap bekerja)
+  // Harian: periode dianggap 30 hari; dibayar (hari aktif maks. 30 − tidak masuk) × upah harian
   const tidakMasuk = harian ? r.hari.filter((h) => !h.hadir() && TIDAK_MASUK_HARIAN.includes(h.status)).length : 0;
+  if (harian) {
+    const aktif = Math.min(pembagi, hariAktif(k, mulai, selesai));
+    const dibayar = Math.max(0, aktif - tidakMasuk);
+    // upah harian diisi sendiri → dikali langsung; dari gaji pokok → proporsional supaya 30 hari tepat = gaji pokok
+    gajiPokok = k.upahHarian > 0 ? dibayar * upahHarian : Math.round((k.gajiPokok * dibayar) / pembagi);
+    catatan.push(`Gaji harian ${dibayar} hari × Rp${rp(upahHarian)} (${aktif} hari${tidakMasuk ? ` − ${tidakMasuk} tidak masuk` : ''})`);
+  }
   const libur = bulanan ? { jatah: r.jatahLibur ?? 0, terpakai: r.liburTerpakai, kelebihan: r.liburLebih() } : null;
   if (bulanan && hariAktif(k, mulai, selesai) < panjangPeriode(mulai, selesai)) {
     catatan.push(`Jatah libur prorata ${jatahPeriode(k, mulai, selesai)} hari (aktif ${hariAktif(k, mulai, selesai)} dari ${panjangPeriode(mulai, selesai)} hari)`);
@@ -148,9 +155,7 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
         : ''}`);
     }
   } else if (harian) {
-    // tidak masuk × upah harian; paling banyak sebesar gaji pokok, supaya gaji tidak minus
-    potAlpa = Math.min(tidakMasuk * upahHarian, gajiPokok);
-    if (tidakMasuk) catatan.push(`Tidak masuk ${tidakMasuk} hari × Rp${rp(upahHarian)}`);
+    potAlpa = 0; // hari tidak masuk sudah tidak ikut dibayar di gaji pokok
   } else {
     potAlpa = r.alpa * aturan.potonganAlpaPerHari;
   }
@@ -175,10 +180,10 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
 export const slipPakaiJatah = (s: Pick<Slip, 'jenisPekerja' | 'alpa' | 'jatahLibur' | 'liburTerpakai'>) =>
   s.jenisPekerja === 'Bulanan' && !s.alpa && Boolean(s.jatahLibur || s.liburTerpakai);
 
-/** "libur lebih 2 hari × 90.000", "tidak masuk 2 hari × 33.333" (harian), "tidak hadir 1 hari", atau null. */
+/** "libur lebih 2 hari × 90.000", "tidak masuk 2 hari (…)" (harian), "tidak hadir 1 hari", atau null. */
 export function keteranganTidakMasuk(s: Pick<Slip, 'liburLebih' | 'alpa' | 'upahHarian' | 'potAlpa' | 'jenisPekerja'>): string | null {
   if (s.liburLebih) return `libur lebih ${s.liburLebih} hari × ${rp(s.upahHarian)}`;
-  if (s.jenisPekerja === 'Harian' && s.alpa) return `tidak masuk ${s.alpa} hari × ${rp(s.upahHarian)}`;
+  if (s.jenisPekerja === 'Harian' && s.alpa) return `tidak masuk ${s.alpa} hari (tidak dibayar di gaji pokok)`;
   return s.alpa ? `tidak hadir ${s.alpa} hari` : null;
 }
 

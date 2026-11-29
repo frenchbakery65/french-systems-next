@@ -136,7 +136,7 @@ export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, hariPerBul
           <div className="ab-form-grid">
             <Uang name="gajiPokok" label={jenis === 'Harian' ? 'Gaji pokok (per bulan, 30 hari)' : 'Gaji pokok (per bulan)'} nilai={k?.gajiPokok} galat={g.gajiPokok}
               bantuan={jenis === 'Harian'
-                ? `Dibayar penuh per periode, dipotong ${harianEfektif ? `${rupiah(harianEfektif)}` : `gaji pokok ÷ ${hariPerBulan}`} untuk setiap hari tidak masuk (termasuk izin, sakit, cuti).`
+                ? `Periode dihitung ${hariPerBulan} hari: gaji = (${hariPerBulan} − hari tidak masuk) × ${harianEfektif ? rupiah(harianEfektif) : `gaji pokok ÷ ${hariPerBulan}`}. Izin, sakit, cuti juga tidak dibayar.`
                 : undefined} />
             <Uang name="upahHarian" label="Upah harian" nilai={k?.upahHarian} galat={g.upahHarian}
               bantuan={`${upahHarian > 0 ? '' : `Kosong = gaji pokok ÷ ${hariPerBulan}${harianEfektif ? ` = ${rupiah(harianEfektif)}` : ''}. `}`
