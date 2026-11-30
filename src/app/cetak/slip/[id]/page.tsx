@@ -19,7 +19,6 @@ export default async function CetakSlip({ params, searchParams }: { params: Prom
   const [semua, aturan] = await Promise.all([slipPeriode(p.id), pengaturanGaji()]);
   const slip = hanya ? semua.filter((s) => String(s.id) === hanya) : semua;
   if (!slip.length) notFound();
-  const final = p.status === 'final';
   const perusahaan = namaPerusahaan();
   const tglSlip = formatDmy(p.tanggalSlip ?? p.tanggalSelesai);
   const periodeLibur = `${formatTglBulan(p.tanggalMulai)}–${formatTglBulan(p.tanggalSelesai)}`;
@@ -37,7 +36,7 @@ export default async function CetakSlip({ params, searchParams }: { params: Prom
               <img src="/logo-french-bakery.png" alt="" className="kop-logo" />
               <div>
                 <div className="perusahaan">{perusahaan}</div>
-                <div className="judul">Slip gaji{final ? '' : ' — DRAF (belum final)'}</div>
+                <div className="judul">Slip gaji</div>
               </div>
             </div>
             <div className="kepala">
