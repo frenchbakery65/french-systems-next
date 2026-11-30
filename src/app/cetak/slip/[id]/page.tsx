@@ -72,7 +72,7 @@ export default async function CetakSlip({ params, searchParams }: { params: Prom
               </tbody></table>
               <div className="bersih"><span>PENDAPATAN BERSIH</span><span>Rp {rp(s.gajiBersih)}</span></div>
               <div className="absen">
-                Kehadiran: {s.hadir} dari {s.hariKerja} hari kerja · telat {s.telat}×{s.menitTelat ? ` (${durasi(s.menitTelat)})` : ''} ·{' '}
+                Kehadiran: {s.hadir} hari · telat {s.telat}×{s.menitTelat ? ` (${durasi(s.menitTelat)})` : ''} ·{' '}
                 {slipPakaiJatah(s) ? `Libur ${s.liburTerpakai} dari jatah ${s.jatahLibur} · periode ${periodeLibur}` : `tidak hadir ${s.alpa} hari`} · izin/sakit/cuti {s.izin} hari
               </div>
             </div>
