@@ -116,13 +116,19 @@ export async function ubahManual(slipId: number, data: Partial<Manual>) {
   return db.transaction(async (tx) => {
     const [ref] = await tx.select({ periodeId: schema.slipGaji.periodeGajiId }).from(schema.slipGaji).where(eq(schema.slipGaji.id, slipId));
     if (!ref) throw new Error('Slip tidak ditemukan.');
-    await kunciBaris(tx, ref.periodeId); // tunggu hitung ulang yang sedang berjalan, tolak jika sudah final
+    const p = await kunciBaris(tx, ref.periodeId); // tunggu hitung ulang yang sedang berjalan, tolak jika sudah final
     const [s] = await tx.select().from(schema.slipGaji).where(eq(schema.slipGaji.id, slipId));
     if (!s) throw new Error('Slip tidak ditemukan.');
     const baru = hitungTotal({ ...(s as unknown as Slip), ...data });
     await tx.update(schema.slipGaji).set({
       ...ambilManual(baru), upahLembur: baru.upahLembur, totalPenerimaan: baru.totalPenerimaan, totalPotongan: baru.totalPotongan, gajiBersih: baru.gajiBersih, updatedAt: new Date().toISOString(),
     }).where(eq(schema.slipGaji.id, slipId));
+    // T. profesi ikut menentukan upah harian (potongan libur/tidak masuk, lembur): hitung ulang periode dengan isian baru
+    if (data.tunjanganProfesi !== undefined && data.tunjanganProfesi !== s.tunjanganProfesi && p) {
+      await hitungDalamTransaksi(tx, p);
+      const [hasil] = await tx.select().from(schema.slipGaji).where(eq(schema.slipGaji.id, slipId));
+      if (hasil) return hasil as unknown as Slip;
+    }
     return baru;
   });
 }

@@ -105,8 +105,20 @@ describe('karyawan harian: periode dianggap 30 hari, gaji = (30 − tidak masuk)
     w.masukSemua(k, M, S, ['2026-10-05', '2026-10-12']);
     const s = slip(w, k, M, S, { potonganAlpaPerHari: 25_000 });
     expect([s.hadir, s.alpa, s.upahHarian, s.gajiPokok, s.potAlpa, s.gajiBersih]).toEqual([29, 2, 33_333, 933_333, 0, 933_333]);
-    expect(s.catatanHitung).toContain('Gaji harian 28 hari × Rp33.333 (30 hari − 2 tidak masuk)');
+    expect(s.catatanHitung).toContain('Gaji harian 28 hari (30 hari − 2 tidak masuk) × Rp33.333');
     expect(keteranganTidakMasuk(s)).toBe('tidak masuk 2 hari');
+  });
+
+  it('tunjangan ikut dihitung: loyalitas & profesi sebesar hari dibayar', () => {
+    const w = new Dunia('2026-10-31 10:00:00');
+    const k = harian(w, { gajiPokok: 1_500_000 });
+    k.tunjanganLoyalitas = 300_000;
+    w.masukSemua(k, M, S, ['2026-10-05', '2026-10-12']); // tidak masuk 2 hari
+    const s = slip(w, k, M, S, {}, { tunjanganProfesi: 600_000 });
+    // upah harian = (1.500.000 + 600.000 + 300.000) ÷ 30 = 80.000
+    expect([s.upahHarian, s.gajiPokok, s.tunjanganLoyalitas, s.tunjanganProfesi, s.potAlpa]).toEqual([80_000, 1_400_000, 280_000, 600_000, 40_000]);
+    // yang diterima = 28 hari × 80.000
+    expect(s.gajiPokok + s.tunjanganLoyalitas + s.tunjanganProfesi - s.potAlpa).toBe(28 * 80_000);
   });
 
   it('upah harian diisi sendiri: dibayar hari × upah harian', () => {
@@ -145,7 +157,7 @@ describe('karyawan harian: periode dianggap 30 hari, gaji = (30 − tidak masuk)
     w.masukSemua(k, '2026-10-16', S, ['2026-10-20']);
     const s = slip(w, k, M, S);
     expect([s.alpa, s.gajiPokok, s.potAlpa]).toEqual([1, 700_000, 0]); // 14 hari × 50.000
-    expect(s.catatanHitung).toContain('Gaji harian 14 hari × Rp50.000 (15 hari − 1 tidak masuk)');
+    expect(s.catatanHitung).toContain('Gaji harian 14 hari (15 hari − 1 tidak masuk) × Rp50.000');
   });
 });
 
@@ -186,11 +198,35 @@ describe('upah harian, telat sebulan, lembur per jam', () => {
     expect(s().upahLembur).toBe(45000);
   });
 
-  it('upah harian kosong dihitung dari gaji pokok', () => {
+  it('upah harian kosong = (gaji pokok + tunjangan) ÷ 30', () => {
     k.upahHarian = 0;
     const x = s();
     expect([x.upahHarian, x.upahPerJam]).toEqual([90000, 10000]);
-    expect(x.catatanHitung).toContain('Upah harian dari gaji pokok ÷ 30 hari = 90.000');
+    expect(x.catatanHitung).toContain('Upah harian (gaji pokok + tunj. profesi + tunj. loyalitas) ÷ 30 hari = 90.000');
+  });
+
+  it('upah harian dihitung per karyawan dari gaji pokok, loyalitas, dan profesi masing-masing', () => {
+    const buat = (gajiPokok: number, loyalitas: number) =>
+      gajiK(w.tambah({ jenisPekerja: 'Bulanan', gajiPokok, shiftId: 4 }), { tunjanganLoyalitas: loyalitas });
+    const a = buat(1_500_000, 0);
+    const b = buat(2_000_000, 500_000);
+    const c = buat(1_200_000, 300_000);
+    for (const x of [a, b, c]) w.masukSemua(x, '2026-08-30', '2026-09-29');
+    const hasil = [[a, 0], [b, 400_000], [c, 900_000]].map(([x, profesi]) =>
+      slip(w, x as KaryawanGaji, '2026-08-30', '2026-09-29', {}, { tunjanganProfesi: profesi as number }).upahHarian);
+    // (1.500.000 + 0 + 0) ÷ 30, (2.000.000 + 400.000 + 500.000) ÷ 30, (1.200.000 + 900.000 + 300.000) ÷ 30
+    expect(hasil).toEqual([50_000, 96_667, 80_000]);
+  });
+
+  it('contoh Yuli: (1.000.000 + 750.000 + 1.000.000) ÷ 30 = 91.667/hari; lembur pakai upah itu, telat tetap dari gaji pokok', () => {
+    const y = gajiK(w.tambah({ jenisPekerja: 'Bulanan', gajiPokok: 1_000_000, shiftId: 4 }), { tunjanganLoyalitas: 1_000_000 });
+    w.masukSemua(y, '2026-08-30', '2026-09-29', ['2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-07']); // libur 4, jatah 2
+    w.log(y, '2026-09-07 09:00', 0); w.log(y, '2026-09-07 19:00', 1); // telat 1 jam, lembur 2 jam
+    const x = slip(w, y, '2026-08-30', '2026-09-29', {}, { tunjanganProfesi: 750_000 });
+    expect([x.upahHarian, x.upahPerJam, x.liburLebih, x.potAlpa]).toEqual([91_667, 10_185, 2, 183_334]);
+    expect([x.tarifLembur, jamLembur(x), x.upahLembur]).toEqual([10_185, 2, 20_370]);
+    // potongan telat per jam dari gaji pokok saja: 1.000.000 ÷ 30 ÷ 9 = 3.704
+    expect([x.menitTelatDipotong, x.potTelat]).toEqual([60, 3_704]);
   });
 
   it('metode per kali', () => {
@@ -237,8 +273,9 @@ describe('gaji bulanan: jatah libur & dipukul rata 30 hari', () => {
     k.tunjanganLoyalitas = 200000;
     w.masukSemua(k, '2026-09-01', '2026-09-10');
     const x = slip(w, k, '2026-09-01', '2026-09-30', { uangMakan: 150000 });
-    expect([x.uangMakan, x.tunjanganLoyalitas, x.liburLebih, x.potAlpa]).toEqual([150000, 200000, 18, 18 * 90000]);
-    expect(x.gajiBersih).toBe(2700000 + 150000 + 200000 - 18 * 90000);
+    // upah harian = (2.700.000 + 200.000) ÷ 30 = 96.667
+    expect([x.uangMakan, x.tunjanganLoyalitas, x.liburLebih, x.potAlpa]).toEqual([150000, 200000, 18, 18 * 96_667]);
+    expect(x.gajiBersih).toBe(2700000 + 150000 + 200000 - 18 * 96_667);
   });
 
   it('prorata dipukul rata 30 hari (periode 29/30/31 hari)', () => {

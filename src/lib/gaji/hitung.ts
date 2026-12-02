@@ -4,10 +4,13 @@
  *   Penerimaan: Gaji pokok + T. profesi + T. loyalitas + Uang makan + Lembur (jam × tarif) + Bonus
  *   Potongan  : Kasbon + Telat + Tidak masuk / libur lebih + Potongan lain
  *   Pendapatan bersih = penerimaan − potongan
- *   (upah per jam = upah harian ÷ jam kerja per hari; dipakai untuk lembur dan potongan telat)
+ *   Upah harian = (gaji pokok + T. profesi + T. loyalitas) ÷ 30 (hari per bulan), kecuali upah harian diisi di data karyawan;
+ *   upah per jam = upah harian ÷ jam kerja per hari, dipakai untuk lembur.
+ *   Potongan telat per jam tetap dari gaji pokok saja (gaji pokok ÷ 30 ÷ jam kerja per hari).
  *   Karyawan bulanan: tidak ada "tidak hadir"; libur melebihi jatah × upah harian masuk ke pot_alpa
- *   Karyawan bulanan dipukul rata 30 hari (hari per bulan): gaji per hari = gaji pokok ÷ 30, prorata = × hari aktif (maks. 30) ÷ 30
- *   Karyawan harian: setiap periode dianggap 30 hari; gaji pokok = (30 − hari tidak masuk) × upah harian
+ *   Karyawan bulanan dipukul rata 30 hari (hari per bulan): prorata gaji pokok = × hari aktif (maks. 30) ÷ 30
+ *   Karyawan harian: setiap periode dianggap 30 hari; dibayar (30 − hari tidak masuk) hari: gaji pokok & T. loyalitas
+ *   ditampilkan sebesar hari dibayar ÷ 30, bagian T. profesi (isian per periode) untuk hari tidak masuk masuk ke pot_alpa
  *   (prorata: hari aktif maks. 30); tidak masuk = tidak hadir, izin, sakit, cuti, atau libur di Jadwal shift (dinas luar = bekerja)
  *   Uang makan: nominal per bulan dari Pengaturan gaji, dipukul rata untuk semua karyawan (tanpa prorata; penyesuaian lewat potongan lain)
  *   T. loyalitas: nominal tetap dari data karyawan
@@ -109,15 +112,30 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
       catatan.push(`Gaji pokok prorata ${hk}/${pembagi} ${rata ? 'hari' : 'hari kerja'}`);
     }
   }
-  const [upahHarian, upahPerJam] = upah(k, aturan, catatan);
-  // Harian: periode dianggap 30 hari; dibayar (hari aktif maks. 30 − tidak masuk) × upah harian
+  // Potongan telat tetap dari gaji pokok saja
+  const [, perJamTelat] = upah(k, aturan);
+  // Upah harian (libur lebih, tidak masuk, lembur) = (gaji pokok + T. profesi + T. loyalitas) ÷ 30
+  const dasarHarian = k.gajiPokok + manual.tunjanganProfesi + k.tunjanganLoyalitas;
+  const hariSebulan = Math.max(1, aturan.hariPerBulan);
+  const upahHarian = k.upahHarian > 0 ? k.upahHarian : Math.round(dasarHarian / hariSebulan);
+  const upahPerJam = Math.round(upahHarian / Math.max(0.01, aturan.jamKerjaPerHari));
+  if (k.upahHarian <= 0 && dasarHarian > 0) {
+    catatan.push(`Upah harian (gaji pokok + tunj. profesi + tunj. loyalitas) ÷ ${hariSebulan} hari = ${rp(upahHarian)}`);
+  }
+  // Harian: periode dianggap 30 hari; dibayar (hari aktif maks. 30 − tidak masuk) hari
   const tidakMasuk = harian ? r.hari.filter((h) => !h.hadir() && TIDAK_MASUK_HARIAN.includes(h.status)).length : 0;
+  let tunjanganLoyalitas = k.tunjanganLoyalitas;
+  let potProfesiHarian = 0;
   if (harian) {
     const aktif = Math.min(pembagi, hariAktif(k, mulai, selesai));
     const dibayar = Math.max(0, aktif - tidakMasuk);
-    // upah harian diisi sendiri → dikali langsung; dari gaji pokok → proporsional supaya 30 hari tepat = gaji pokok
-    gajiPokok = k.upahHarian > 0 ? dibayar * upahHarian : Math.round((k.gajiPokok * dibayar) / pembagi);
-    catatan.push(`Gaji harian ${dibayar} hari × Rp${rp(upahHarian)} (${aktif} hari${tidakMasuk ? ` − ${tidakMasuk} tidak masuk` : ''})`);
+    const bagian = (n: number) => Math.round((n * dibayar) / pembagi);
+    // upah harian diisi sendiri → gaji pokok = hari × upah harian; selain itu proporsional supaya 30 hari tepat = gaji pokok
+    gajiPokok = k.upahHarian > 0 ? dibayar * k.upahHarian : bagian(k.gajiPokok);
+    tunjanganLoyalitas = bagian(k.tunjanganLoyalitas);
+    // T. profesi diisi per periode (nilai sebulan): bagian hari tidak dibayar dipotong, isian HRD tidak diubah
+    potProfesiHarian = manual.tunjanganProfesi - bagian(manual.tunjanganProfesi);
+    catatan.push(`Gaji harian ${dibayar} hari (${aktif} hari${tidakMasuk ? ` − ${tidakMasuk} tidak masuk` : ''}) × Rp${rp(upahHarian)}`);
   }
   const libur = bulanan ? { jatah: r.jatahLibur ?? 0, terpakai: r.liburTerpakai, kelebihan: r.liburLebih() } : null;
   if (bulanan && hariAktif(k, mulai, selesai) < panjangPeriode(mulai, selesai)) {
@@ -142,20 +160,23 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
   } else {
     // Total menit telat sebulan; di bawah batas tidak dipotong, sisanya dibulatkan ke bawah
     menitDipotong = menitTelatDipotong(r.telatMenit, aturan);
-    potTelat = Math.round((menitDipotong / 60) * upahPerJam);
+    potTelat = Math.round((menitDipotong / 60) * perJamTelat);
     if (r.telatMenit > 0 && !menitDipotong) catatan.push(`Telat ${durasi(r.telatMenit)} belum mencapai ${durasi(aturan.telatMinimalMenit)}, tidak dipotong`);
   }
   let potAlpa: number;
   if (libur) {
-    // libur melebihi jatah × upah harian (gaji pokok ÷ hari per bulan); paling banyak sebesar gaji pokok, supaya gaji tidak minus
-    potAlpa = Math.min(libur.kelebihan * upahHarian, gajiPokok);
+    // libur melebihi jatah × upah harian; paling banyak sebesar gaji pokok + tunjangan, supaya gaji tidak minus
+    const batas = gajiPokok + manual.tunjanganProfesi + tunjanganLoyalitas;
+    potAlpa = Math.min(libur.kelebihan * upahHarian, batas);
     if (libur.terpakai) {
       catatan.push(`Libur ${libur.terpakai} hari, jatah ${libur.jatah}${libur.kelebihan
-        ? ` → dipotong ${libur.kelebihan} × Rp${rp(upahHarian)}${potAlpa < libur.kelebihan * upahHarian ? ' (dibatasi sebesar gaji pokok)' : ''}`
+        ? ` → dipotong ${libur.kelebihan} × Rp${rp(upahHarian)}${potAlpa < libur.kelebihan * upahHarian ? ' (dibatasi sebesar gaji pokok + tunjangan)' : ''}`
         : ''}`);
     }
   } else if (harian) {
-    potAlpa = 0; // hari tidak masuk sudah tidak ikut dibayar di gaji pokok
+    // gaji pokok & T. loyalitas sudah sebesar hari dibayar; sisa T. profesi untuk hari tidak masuk dipotong di sini
+    potAlpa = potProfesiHarian;
+    if (potProfesiHarian) catatan.push(`Tunj. profesi untuk ${tidakMasuk} hari tidak masuk dipotong Rp${rp(potProfesiHarian)}`);
   } else {
     potAlpa = r.alpa * aturan.potonganAlpaPerHari;
   }
@@ -169,7 +190,7 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
     izin: r.sakit + r.izin + r.cuti + r.dinas,
     panjangPeriode: panjangPeriode(mulai, selesai), jatahLibur: libur?.jatah ?? 0, liburTerpakai: libur?.terpakai ?? 0, liburLebih: libur?.kelebihan ?? 0,
     jamLemburOtomatis, gajiPokok, tarifLembur,
-    uangMakan: aturan.uangMakan, tunjanganLoyalitas: k.tunjanganLoyalitas, potTelat, potAlpa,
+    uangMakan: aturan.uangMakan, tunjanganLoyalitas, potTelat, potAlpa,
     catatanHitung: catatan.length ? catatan.join('; ').slice(0, 1000) : null,
   });
 }
