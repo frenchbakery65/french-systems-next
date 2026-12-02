@@ -73,7 +73,7 @@ export async function eksporGaji(slip: SlipEkspor[]): Promise<Buffer> {
     'No', 'NIP/PIN', 'Nama', 'Departemen', 'Jabatan', 'Hari kerja', 'Hadir', 'Telat', 'Telat (menit)', 'Telat dipotong (menit)',
     'Tidak hadir', 'Izin/sakit/cuti', 'Panjang periode', 'Jatah libur', 'Libur terpakai', 'Libur lebih', 'Upah harian', 'Upah/jam',
     'Gaji pokok', 'T. profesi', 'T. loyalitas', 'Uang makan', 'Jam lembur', 'Upah lembur/jam', 'Upah lembur', 'Bonus', 'Total penerimaan',
-    'Pot. kasbon', 'Pot. telat', 'Pot. libur lebih / tidak masuk', 'Pot. lain', 'Total potongan', 'Gaji bersih', 'Catatan',
+    'Pot. kasbon', 'Pot. telat', 'Pot. libur lebih / tidak masuk', 'Lupa finger (hari)', 'Pot. lupa finger', 'Pot. lain', 'Total potongan', 'Gaji bersih', 'Catatan',
   ];
   const rincian: Sel[][] = urutSlip(slip).map((s, i) => {
     const j = slipPakaiJatah(s);
@@ -82,14 +82,14 @@ export async function eksporGaji(slip: SlipEkspor[]): Promise<Buffer> {
       s.alpa, s.izin, s.panjangPeriode || '', j ? s.jatahLibur : '', j ? s.liburTerpakai : '', j ? s.liburLebih : '',
       s.upahHarian, s.upahPerJam, s.gajiPokok, s.tunjanganProfesi, s.tunjanganLoyalitas, s.uangMakan,
       jamLembur(s), s.tarifLembur, s.upahLembur, s.bonus, s.totalPenerimaan,
-      s.potKasbon, s.potTelat, s.potAlpa, s.potLain, s.totalPotongan, s.gajiBersih,
+      s.potKasbon, s.potTelat, s.potAlpa, s.lupaFinger, s.potFinger, s.potLain, s.totalPotongan, s.gajiBersih,
       [s.catatanHitung, s.catatan].filter(Boolean).join('; '),
     ];
   });
   if (rincian.length) {
     // dijumlah berdasarkan nama kolom supaya tetap benar bila urutan kolom berubah
     const dijumlah = ['Telat (menit)', 'Telat dipotong (menit)', 'Gaji pokok', 'T. profesi', 'T. loyalitas', 'Uang makan', 'Upah lembur', 'Bonus',
-      'Total penerimaan', 'Pot. kasbon', 'Pot. telat', 'Pot. libur lebih / tidak masuk', 'Pot. lain', 'Total potongan', 'Gaji bersih'];
+      'Total penerimaan', 'Pot. kasbon', 'Pot. telat', 'Pot. libur lebih / tidak masuk', 'Lupa finger (hari)', 'Pot. lupa finger', 'Pot. lain', 'Total potongan', 'Gaji bersih'];
     const total: Sel[] = kolom.map(() => '');
     total[2] = 'TOTAL';
     for (const n of dijumlah) { const c = kolom.indexOf(n); total[c] = rincian.reduce((a, b) => a + Number(b[c] || 0), 0); }

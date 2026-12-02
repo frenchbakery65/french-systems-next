@@ -21,7 +21,7 @@ export const users = pgTable('users', {
   name: varchar('name', { length: 150 }).notNull(),
   username: varchar('username', { length: 50 }).notNull().unique(),
   passwordHash: text('password_hash').notNull(),
-  role: varchar('role', { length: 10 }).notNull().default('viewer'), // admin | hrd | viewer
+  role: varchar('role', { length: 10 }).notNull().default('viewer'), // admin | hrd | absensi | viewer
   createdAt: dibuat(),
   updatedAt: diubah(),
 });
@@ -199,6 +199,7 @@ export const pengaturanGaji = pgTable('pengaturan_gaji', {
   lemburMinimalMenit: smallint('lembur_minimal_menit').notNull().default(60),
   lemburPembulatanMenit: smallint('lembur_pembulatan_menit').notNull().default(60),
   uangMakan: uang('uang_makan').default(150000), // per bulan, sama untuk semua karyawan
+  potonganLupaFinger: uang('potongan_lupa_finger').default(5000), // per hari scan masuk/pulang tidak ada di mesin
   prorataGajiPokok: boolean('prorata_gaji_pokok').notNull().default(true),
   kotaSlip: varchar('kota_slip', { length: 60 }).notNull().default('Surabaya'),
   jamKerjaPerHari: numeric('jam_kerja_per_hari', { precision: 4, scale: 2, mode: 'number' }).notNull().default(9),
@@ -265,6 +266,8 @@ export const slipGaji = pgTable('slip_gaji', {
   uangMakan: uang('uang_makan'),
   bonus: uang('bonus'),
   potLain: uang('pot_lain'),
+  lupaFinger: smallint('lupa_finger').notNull().default(0),
+  potFinger: uang('pot_finger'),
   potKasbon: uang('pot_kasbon'),
   potTelat: uang('pot_telat'),
   potAlpa: uang('pot_alpa'),

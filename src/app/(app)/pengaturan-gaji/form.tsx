@@ -85,6 +85,10 @@ export function FormPengaturanGaji({ a }: { a: PengaturanGaji }) {
             <Uang name="potonganAlpaPerHari" nilai={a.potonganAlpaPerHari} />
             <small>Untuk karyawan harian/kontrak/magang. Isi 0 jika tidak ada potongan. Karyawan bulanan memakai jatah libur (lihat di bawah).</small>
           </label>
+          <label className="ab-field"><span>Potongan lupa finger (per hari)</span>
+            <Uang name="potonganLupaFinger" nilai={a.potonganLupaFinger} />
+            <small>Hari yang scan masuk atau scan pulangnya tidak ada di mesin. Tetap dipotong walau jamnya sudah dikoreksi Admin. Isi 0 untuk mematikan.</small>
+          </label>
         </div>
       </section>
 

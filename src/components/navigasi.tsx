@@ -20,7 +20,7 @@ const MENU: { grup?: string; href: string; label: string; ikon: LucideIcon; akse
   { grup: 'Data master', href: '/karyawan', label: 'Karyawan', ikon: Users },
   { grup: 'Data master', href: '/departemen', label: 'Departemen', ikon: Building2 },
   { grup: 'Data master', href: '/izin', label: 'Izin / sakit / cuti', ikon: CalendarOff },
-  { grup: 'Data master', href: '/koreksi', label: 'Koreksi absen', ikon: SquarePen },
+  { grup: 'Data master', href: '/koreksi', label: 'Koreksi absen', ikon: SquarePen, akses: 'admin' },
   { grup: 'Data master', href: '/hari-libur', label: 'Hari libur', ikon: TreePalm },
   { grup: 'Data master', href: '/shift', label: 'Shift', ikon: Clock, akses: 'kelola' },
   { grup: 'Data master', href: '/jadwal-umum', label: 'Pengaturan jadwal umum', ikon: CalendarCog, akses: 'kelola' },

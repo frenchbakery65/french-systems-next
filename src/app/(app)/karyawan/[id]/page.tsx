@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { db, schema } from '@/db';
 import { FilterPeriode } from '@/components/filter-periode';
 import { Badge, Judul, kelasShift } from '@/components/ui';
-import { bisaMengelola, wajibLogin } from '@/lib/auth/sesi';
+import { adalahAdmin, bisaMengelola, wajibLogin } from '@/lib/auth/sesi';
 import { rentangFilter } from '@/lib/absensi/filter';
 import { daftarTanggalLibur, ringkasJatah } from '@/lib/absensi/jatah-libur';
 import { muatPerhitungan } from '@/lib/absensi/muat';
@@ -38,7 +38,7 @@ export default async function HalamanDetailKaryawan({ params, searchParams }: {
         sub={[`PIN ${k.k.pin}`, k.departemen ?? 'Tanpa departemen', k.k.jabatan, k.k.aktif ? null : 'tidak aktif'].filter(Boolean).join(' · ')}
         aksi={kelola && <>
           <Link className="ab-btn" href={`/izin/baru?karyawan=${id}`}><Plus aria-hidden />Izin / sakit / cuti</Link>
-          <Link className="ab-btn" href={`/koreksi/baru?karyawan=${id}`}><Plus aria-hidden />Koreksi</Link>
+          {adalahAdmin(u) && <Link className="ab-btn" href={`/koreksi/baru?karyawan=${id}`}><Plus aria-hidden />Koreksi</Link>}
           <Link className="ab-btn" href={`/karyawan/${id}/ubah`}><Pencil aria-hidden />Ubah data</Link>
         </>}
       />
@@ -86,7 +86,7 @@ export default async function HalamanDetailKaryawan({ params, searchParams }: {
                       {h.tanpaScanMasuk && 'Tidak scan masuk. '}
                       {h.jumlahScan > 2 && `${h.jumlahScan} kali scan. `}
                       {h.dikoreksi && <span className="ab-tag">dikoreksi</span>} {h.catatan}
-                      {kelola && h.hariKerja && !h.dikoreksi && !h.liburDijadwalkan && (['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) || h.lupaPulang || h.tanpaScanMasuk || h.scanDiabaikan.length > 0) && (
+                      {adalahAdmin(u) && h.hariKerja && !h.dikoreksi && !h.liburDijadwalkan && (['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) || h.lupaPulang || h.tanpaScanMasuk || h.scanDiabaikan.length > 0) && (
                         <> <Link href={`/koreksi/baru?karyawan=${id}&tanggal=${h.tanggal}`}>koreksi</Link></>
                       )}
                     </td>

@@ -9,7 +9,7 @@ import { Dunia } from './bantu';
 const ATURAN: AturanGaji = {
   tanggalTutupBuku: 29, liburNasionalKurangiJatah: false, hariPerBulan: 30, jamKerjaPerHari: 9, metodePotonganTelat: 'per_jam',
   potonganTelatPerKali: 2500, telatMinimalMenit: 60, telatPembulatanMenit: 60, potonganAlpaPerHari: 0, lemburOtomatis: true,
-  lemburMinimalMenit: 60, lemburPembulatanMenit: 60, uangMakan: 0, prorataGajiPokok: true, mulaiPakai: null,
+  lemburMinimalMenit: 60, lemburPembulatanMenit: 60, uangMakan: 0, potonganLupaFinger: 0, prorataGajiPokok: true, mulaiPakai: null,
 };
 
 const gajiK = (k: KaryawanAbsen, lain: Partial<KaryawanGaji> = {}): KaryawanGaji =>
@@ -161,6 +161,24 @@ describe('karyawan harian: periode dianggap 30 hari, gaji = (30 − tidak masuk)
   });
 });
 
+describe('lupa finger: scan masuk atau pulang tidak ada di mesin', () => {
+  it('dipotong per hari, tetap walau dikoreksi; hari tanpa scan & pulang hari ini tidak dihitung', () => {
+    const w = new Dunia('2026-09-10 10:00:00');
+    const k = gajiK(w.tambah({ jenisPekerja: 'Bulanan', gajiPokok: 2_700_000, shiftId: 4 }));
+    w.masukSemua(k, '2026-09-01', '2026-09-09', ['2026-09-02', '2026-09-03', '2026-09-04', '2026-09-08']);
+    w.log(k, '2026-09-02 07:55', 0);                 // lupa scan pulang
+    w.log(k, '2026-09-03 17:00', 1);                 // lupa scan masuk
+    w.log(k, '2026-09-04 07:55', 0);                 // lupa pulang, lalu dikoreksi Admin → tetap dipotong
+    w.koreksi.push({ karyawanId: k.id, tanggal: '2026-09-04', jamMasuk: null, jamPulang: '17:00:00', alasan: 'lupa' });
+    // 8 Sep: tidak ada scan sama sekali → tidak masuk, bukan lupa finger
+    w.log(k, '2026-09-10 07:55', 0);                 // hari ini, belum pulang → belum lupa
+    const s = slip(w, k, '2026-09-01', '2026-09-10', { potonganLupaFinger: 5_000 });
+    expect([s.lupaFinger, s.potFinger]).toEqual([3, 15_000]);
+    expect(s.totalPotongan).toBe(s.potKasbon + s.potTelat + s.potAlpa + 15_000 + s.potLain);
+    expect(s.catatanHitung).toContain('Lupa finger 3 hari × Rp5.000');
+  });
+});
+
 describe('upah harian, telat sebulan, lembur per jam', () => {
   let w: Dunia;
   let k: KaryawanGaji;
@@ -300,7 +318,7 @@ describe('gaji bulanan: jatah libur & dipukul rata 30 hari', () => {
 describe('rekap gaji seperti kertas', () => {
   const dasar = { ...MANUAL_KOSONG, departemen: null, jabatan: null, upahHarian: 0, upahPerJam: 0, hariKerja: 26, telat: 0, menitTelat: 0,
     menitTelatDipotong: 0, alpa: 0, izin: 0, panjangPeriode: 31, jatahLibur: 0, liburTerpakai: 0, liburLebih: 0, jamLemburOtomatis: 0,
-    tarifLembur: 10000, uangMakan: 0, tunjanganLoyalitas: 0, potTelat: 0, potAlpa: 0, catatanHitung: null, jenisPekerja: 'Harian' };
+    tarifLembur: 10000, uangMakan: 0, tunjanganLoyalitas: 0, potTelat: 0, potAlpa: 0, lupaFinger: 0, potFinger: 0, catatanHitung: null, jenisPekerja: 'Harian' };
   const buat = (pin: string, nama: string, lain: Record<string, number | string | null>) =>
     ({ ...hitungTotal({ ...dasar, pin, nama, hadir: 0, gajiPokok: 0, ...lain } as Parameters<typeof hitungTotal>[0]), id: Number(pin), karyawanId: Number(pin) });
 
@@ -312,10 +330,10 @@ describe('rekap gaji seperti kertas', () => {
     expect(r.karyawan.map((x) => x.slip.nama)).toEqual(['Budi', 'Rum', 'Zaki']);
     expect(total(baris(rum))).toEqual({ penerimaan: 2300000, potongan: 542120, bersih: 1757880 });
     for (const x of r.karyawan) expect([x.total.penerimaan, x.total.potongan, x.total.bersih]).toEqual([x.slip.totalPenerimaan, x.slip.totalPotongan, x.slip.gajiBersih]);
-    expect(baris(zaki).slice(10)).toEqual([0, 0, 90000, 125000]); // kasbon, telat, libur/tidak masuk, lain terpisah
+    expect(baris(zaki).slice(10)).toEqual([0, 0, 90000, 0, 125000]); // kasbon, telat, libur/tidak masuk, lupa finger, lain terpisah
     expect(r.grand.bersih).toBe(rum.gajiBersih + zaki.gajiBersih + budi.gajiBersih);
     expect(selTotal(total(baris(rum)), LABEL_TOTAL).filter(([, j]) => j).map(([n, j, isi]) => [n, j, isi]))
-      .toEqual([[2, 'label', 'TOTAL PENERIMAAN'], [1, 'nilai', 2300000], [2, 'label', 'TOTAL POTONGAN'], [1, 'nilai', 542120], [3, 'label', 'PENERIMAAN BERSIH'], [1, 'nilai', 1757880]]);
+      .toEqual([[2, 'label', 'TOTAL PENERIMAAN'], [1, 'nilai', 2300000], [2, 'label', 'TOTAL POTONGAN'], [1, 'nilai', 542120], [4, 'label', 'PENERIMAAN BERSIH'], [1, 'nilai', 1757880]]);
     expect(judulPeriode('2026-08-30', '2026-09-29')).toBe('Periode 30/08/2026 – 29/09/2026');
   });
 

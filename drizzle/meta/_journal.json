@@ -29,6 +29,13 @@
       "when": 1793284171931,
       "tag": "0003_komponen_gaji_baru",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796206971651,
+      "tag": "0004_potongan_lupa_finger",
+      "breakpoints": true
     }
   ]
 }

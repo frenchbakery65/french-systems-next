@@ -1,12 +1,12 @@
 import { Judul } from '@/components/ui';
-import { halamanPengelola } from '@/lib/auth/sesi';
+import { halamanAdmin } from '@/lib/auth/sesi';
 import { pilihanKaryawan } from '@/lib/pilihan';
 import { FormKoreksi } from '../form';
 
 export const metadata = { title: 'Koreksi absen' };
 
 export default async function HalamanKoreksiBaru({ searchParams }: { searchParams: Promise<{ karyawan?: string; tanggal?: string }> }) {
-  await halamanPengelola();
+  await halamanAdmin();
   const q = await searchParams;
   return (
     <>

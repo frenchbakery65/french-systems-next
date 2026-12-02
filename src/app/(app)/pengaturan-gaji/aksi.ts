@@ -47,7 +47,7 @@ export async function simpanPengaturanGaji(_: StateForm, form: FormData): Promis
     defaultIzinKurangiJatah: centang(form.get('defaultIzinKurangiJatah')), defaultSakitKurangiJatah: centang(form.get('defaultSakitKurangiJatah')),
     liburNasionalKurangiJatah: centang(form.get('liburNasionalKurangiJatah')),
     lemburOtomatis: centang(form.get('lemburOtomatis')), lemburMinimalMenit: lemburMin, lemburPembulatanMenit: lemburBulat,
-    uangMakan: uang(form.get('uangMakan')), prorataGajiPokok: centang(form.get('prorataGajiPokok')),
+    uangMakan: uang(form.get('uangMakan')), potonganLupaFinger: uang(form.get('potonganLupaFinger')), prorataGajiPokok: centang(form.get('prorataGajiPokok')),
     mulaiPakai, updatedAt: sekarangIso(),
   }).where(eq(schema.pengaturanGaji.id, a.id));
   revalidatePath('/', 'layout');

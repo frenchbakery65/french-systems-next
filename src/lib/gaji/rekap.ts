@@ -1,9 +1,9 @@
 /**
- * Susunan rekap gaji satu periode seperti rekapan kertas toko (14 kolom, 2 baris per karyawan).
+ * Susunan rekap gaji satu periode seperti rekapan kertas toko (15 kolom, 2 baris per karyawan).
  * Dipakai bersama oleh halaman Detail periode gaji, halaman cetak rekap, dan Export Excel.
  *
  * TOTAL PENERIMAAN = G.Pokok + T.Profesi + T.Loyalitas + Uang_makan + Lembur + Bonus
- * TOTAL POTONGAN   = Pot.KasBon + Pot.Telat + Pot.Libur + Pot.Lain
+ * TOTAL POTONGAN   = Pot.KasBon + Pot.Telat + Pot.Libur + Pot.Finger + Pot.Lain
  * PENERIMAAN BERSIH = TOTAL PENERIMAAN − TOTAL POTONGAN (sama dengan gaji_bersih)
  */
 import { minTgl, selisihHari, type Tgl } from '../tanggal';
@@ -11,27 +11,28 @@ import { slipPakaiJatah, type Slip } from './hitung';
 
 export const KOLOM = [
   'NIP', 'Nama Karyawan', 'Hdr', 'Abs', 'G.Pokok', 'T.Profesi', 'T.Loyalitas', 'Uang_makan', 'Lembur', 'Bonus',
-  'Pot.KasBon', 'Pot.Telat', 'Pot.Libur', 'Pot.Lain',
+  'Pot.KasBon', 'Pot.Telat', 'Pot.Libur', 'Pot.Finger', 'Pot.Lain',
 ] as const;
 
 /** Indeks kolom (0-based) yang berisi uang: G.Pokok s/d Pot.Lain. */
-export const KOLOM_UANG = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+export const KOLOM_UANG = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 export const KOLOM_PENERIMAAN = [4, 5, 6, 7, 8, 9];
-export const KOLOM_POTONGAN = [10, 11, 12, 13];
+export const KOLOM_POTONGAN = [10, 11, 12, 13, 14];
 
 /** Judul kolom di layar (bahasa biasa). Cetak rekap & Excel tetap memakai KOLOM seperti kertas. */
 export const JUDUL_LAYAR: Record<number, string> = {
   2: 'Hadir', 3: 'Abs', 4: 'Gaji pokok', 5: 'Tunj. profesi', 6: 'Tunj. loyalitas', 7: 'Uang makan', 8: 'Lembur', 9: 'Bonus',
-  10: 'Kasbon', 11: 'Pot. telat', 12: 'Pot. tidak masuk', 13: 'Pot. lain',
+  10: 'Kasbon', 11: 'Pot. telat', 12: 'Pot. tidak masuk', 13: 'Pot. lupa finger', 14: 'Pot. lain',
 };
 
 export const KETERANGAN_LAYAR: Record<number, string> = {
   2: 'Hdr — hari hadir', 3: 'Abs — libur terpakai (karyawan dengan jatah libur) atau hari tidak hadir',
   12: 'Pot.Libur — libur melebihi jatah (karyawan bulanan) atau tidak hadir tanpa keterangan',
+  13: 'Pot.Finger — hari tidak scan masuk atau pulang di mesin',
 };
 
 /** Letak label & nilai baris total (indeks kolom 0-based): [label dari, label sampai, kolom nilai]. */
-const LETAK_TOTAL = { penerimaan: [2, 3, 4], potongan: [6, 7, 8], bersih: [10, 12, 13] } as const;
+const LETAK_TOTAL = { penerimaan: [2, 3, 4], potongan: [6, 7, 8], bersih: [10, 13, 14] } as const;
 
 export const LABEL_TOTAL = { penerimaan: 'TOTAL PENERIMAAN', potongan: 'TOTAL POTONGAN', bersih: 'PENERIMAAN BERSIH' };
 export const LABEL_GRAND = { penerimaan: 'Grand Total Penerimaan', potongan: 'Grand Total Potongan', bersih: 'Grand Total Gaji' };
@@ -50,12 +51,12 @@ export function urutSlip<T extends Pick<Slip, 'pin' | 'nama'>>(slip: T[]): T[] {
 /** Hari tidak masuk: libur terpakai untuk karyawan dengan jatah libur, selain itu tidak hadir (alpa). */
 export const abs = (s: Slip) => (slipPakaiJatah(s) ? s.liburTerpakai : s.alpa);
 
-/** Baris 1: 14 nilai sesuai KOLOM. */
+/** Baris 1: 15 nilai sesuai KOLOM. */
 export function baris(s: Slip): Baris {
   return [
     s.pin, s.nama.toUpperCase(), s.hadir, abs(s),
     s.gajiPokok, s.tunjanganProfesi, s.tunjanganLoyalitas, s.uangMakan, s.upahLembur, s.bonus,
-    s.potKasbon, s.potTelat, s.potAlpa, s.potLain,
+    s.potKasbon, s.potTelat, s.potAlpa, s.potFinger, s.potLain,
   ];
 }
 

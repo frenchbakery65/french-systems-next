@@ -43,6 +43,8 @@ export class HariAbsen {
   scanDiabaikan: string[] = [];
   lupaPulang = false;
   tanpaScanMasuk = false;
+  /** Scan asli dari mesin hanya ada masuk atau hanya pulang (dihitung sebelum koreksi; dipotong di gaji). */
+  lupaFinger = false;
   dikoreksi = false;
   hariKerja = false;
   catatan = '';
@@ -102,6 +104,8 @@ export class RekapKaryawan {
   pulangCepat = 0;
   pulangCepatMenit = 0;
   lupaPulang = 0;
+  /** Hari lupa finger (scan masuk atau pulang tidak ada di mesin), walau sudah dikoreksi. */
+  lupaFinger = 0;
   sakit = 0;
   izin = 0;
   cuti = 0;
@@ -220,6 +224,9 @@ export class Perhitungan {
       }
     }
 
+    // Lupa finger dari scan asli mesin (sebelum koreksi); scan pulang hari ini belum dianggap lupa
+    hari.lupaFinger = masuk ? !pulang && key < this.data.sekarang.tanggal : Boolean(pulang);
+
     const kor = this.koreksi.get(`${k.id}|${key}`);
     if (kor) {
       hari.dikoreksi = true;
@@ -333,6 +340,7 @@ export class Perhitungan {
         }
         if (h.pulangCepatMenit) { r.pulangCepat++; r.pulangCepatMenit += h.pulangCepatMenit; }
         if (h.lupaPulang) r.lupaPulang++;
+        if (h.lupaFinger) r.lupaFinger++;
         r.durasiMenit += h.durasiMenit;
         r.lemburMenit += h.lemburMenit;
       }

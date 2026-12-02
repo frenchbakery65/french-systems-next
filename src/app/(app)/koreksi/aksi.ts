@@ -4,14 +4,14 @@ import { and, asc, eq, gte, lt, ne } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, schema } from '@/db';
-import { wajibLogin, wajibPengelola } from '@/lib/auth/sesi';
+import { wajibAdmin } from '@/lib/auth/sesi';
 import { cekTanggalTerkunci } from '@/lib/gaji/periode-db';
 import { angkaAtauNull, jamAtauNull, sekarangIso, tanggalAtauNull, teks, type StateForm } from '@/lib/formulir';
 import { STATUS_SCAN } from '@/lib/log';
 import { keMenit, tambahHari, validTgl } from '@/lib/tanggal';
 
 export async function simpanKoreksi(id: number | null, _: StateForm, form: FormData): Promise<StateForm> {
-  const u = await wajibPengelola();
+  const u = await wajibAdmin();
   const karyawanId = angkaAtauNull(form.get('karyawanId'));
   const tanggal = tanggalAtauNull(form.get('tanggal'));
   const jamMasuk = jamAtauNull(form.get('jamMasuk'));
@@ -38,7 +38,7 @@ export async function simpanKoreksi(id: number | null, _: StateForm, form: FormD
 }
 
 export async function hapusKoreksi(id: number): Promise<string | void> {
-  await wajibPengelola();
+  await wajibAdmin();
   const [kor] = await db.select().from(schema.koreksiAbsen).where(eq(schema.koreksiAbsen.id, id));
   if (!kor) return;
   const terkunci = await cekTanggalTerkunci(kor.tanggal);
@@ -49,7 +49,7 @@ export async function hapusKoreksi(id: number): Promise<string | void> {
 
 /** Scan asli dari mesin untuk karyawan & tanggal (ditampilkan di formulir koreksi). */
 export async function scanAsli(karyawanId: number, tanggal: string): Promise<string> {
-  await wajibLogin();
+  await wajibAdmin();
   if (!karyawanId || !validTgl(tanggal)) return 'Pilih karyawan dan tanggal untuk melihat scan asli.';
   const [k] = await db.select({ pin: schema.karyawan.pin }).from(schema.karyawan).where(eq(schema.karyawan.id, karyawanId));
   if (!k) return 'Karyawan tidak ditemukan.';

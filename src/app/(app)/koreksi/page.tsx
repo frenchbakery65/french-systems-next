@@ -5,7 +5,7 @@ import { db, schema } from '@/db';
 import { TombolKonfirmasi } from '@/components/form-ui';
 import { Halaman, nomorHalaman } from '@/components/halaman';
 import { Judul } from '@/components/ui';
-import { bisaMengelola, wajibLogin } from '@/lib/auth/sesi';
+import { halamanAdmin } from '@/lib/auth/sesi';
 import { jam } from '@/lib/format';
 import { pilihanKaryawan } from '@/lib/pilihan';
 import { formatTglBulanTahun } from '@/lib/tanggal';
@@ -17,7 +17,7 @@ export const metadata = { title: 'Koreksi absen' };
 const PER_HAL = 50;
 
 export default async function HalamanKoreksi({ searchParams }: { searchParams: Promise<{ karyawan?: string; hal?: string }> }) {
-  const kelola = bisaMengelola(await wajibLogin());
+  await halamanAdmin(); // koreksi absen khusus Admin
   const q = await searchParams;
   const hal = nomorHalaman(q.hal);
   const k = schema.koreksiAbsen;
@@ -31,7 +31,7 @@ export default async function HalamanKoreksi({ searchParams }: { searchParams: P
   return (
     <>
       <Judul judul="Koreksi absen" sub="Menimpa jam masuk/pulang dari mesin (mis. lupa scan). Log asli tetap disimpan."
-        aksi={kelola && <Link className="ab-btn ab-btn-primary" href="/koreksi/baru"><Plus aria-hidden />Tambah koreksi</Link>} />
+        aksi={<Link className="ab-btn ab-btn-primary" href="/koreksi/baru"><Plus aria-hidden />Tambah koreksi</Link>} />
       <div className="ab">
         <form className="ab-filters">
           <select className="ab-input" name="karyawan" defaultValue={q.karyawan ?? ''} aria-label="Karyawan">
@@ -55,10 +55,8 @@ export default async function HalamanKoreksi({ searchParams }: { searchParams: P
                     <td>{x.alasan}</td>
                     <td>{pencatat ?? '—'}<span className="ab-person-sub">{waktuCatat(x.createdAt)}</span></td>
                     <td className="ab-num ab-small">
-                      {kelola && <>
-                        <Link href={`/koreksi/${x.id}`}>Ubah</Link>{' · '}
-                        <TombolKonfirmasi aksi={hapusKoreksi.bind(null, x.id)} kelas="ab-link-btn ab-text-bad" pesan={`Hapus koreksi ${nama} tanggal ${formatTglBulanTahun(x.tanggal)}?`} />
-                      </>}
+                      <Link href={`/koreksi/${x.id}`}>Ubah</Link>{' · '}
+                      <TombolKonfirmasi aksi={hapusKoreksi.bind(null, x.id)} kelas="ab-link-btn ab-text-bad" pesan={`Hapus koreksi ${nama} tanggal ${formatTglBulanTahun(x.tanggal)}?`} />
                     </td>
                   </tr>
                 ))}

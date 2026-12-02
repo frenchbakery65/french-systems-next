@@ -4,7 +4,7 @@ import { db, schema } from '@/db';
 import { Penyegar } from '@/components/penyegar';
 import { PilihTanggal } from '@/components/pilih-tanggal';
 import { Avatar, Badge, Judul, kelasShift } from '@/components/ui';
-import { bisaGaji, bisaMengelola, wajibLogin } from '@/lib/auth/sesi';
+import { adalahAdmin, bisaGaji, bisaMengelola, wajibLogin } from '@/lib/auth/sesi';
 import { muatPerhitungan, periodeUntuk, pinTidakDikenal } from '@/lib/absensi/muat';
 import type { HariAbsen } from '@/lib/absensi/perhitungan';
 import { durasi, formatMenit, jam, rp } from '@/lib/format';
@@ -32,6 +32,7 @@ function grup(h: HariAbsen) {
 export default async function HalamanHariIni({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
   const u = await wajibLogin();
   const kelola = bisaMengelola(u);
+  const bolehKoreksi = adalahAdmin(u); // koreksi absen khusus Admin
   const { tanggal } = await searchParams;
   const kini = hariIni();
   const tgl = validTgl(tanggal) && tanggal <= kini ? tanggal : kini;
@@ -199,10 +200,10 @@ export default async function HalamanHariIni({ searchParams }: { searchParams: P
                             {h.tanpaScanMasuk && 'Tidak scan masuk. '}
                             {h.dikoreksi && <span className="ab-tag">dikoreksi</span>} {h.catatan}
                             {kelola && h.hariKerja && !h.liburDijadwalkan && ['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) && <>
-                              {' '}<Link className="ab-nowrap" href={`/izin/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ izin</Link> ·{' '}
-                              <Link className="ab-nowrap" href={`/koreksi/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ koreksi</Link>
+                              {' '}<Link className="ab-nowrap" href={`/izin/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ izin</Link>
+                              {bolehKoreksi && <>{' · '}<Link className="ab-nowrap" href={`/koreksi/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ koreksi</Link></>}
                             </>}
-                            {kelola && (h.lupaPulang || h.scanDiabaikan.length > 0) && !h.dikoreksi && !['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) && <> <Link className="ab-nowrap" href={`/koreksi/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ koreksi</Link></>}
+                            {bolehKoreksi && (h.lupaPulang || h.scanDiabaikan.length > 0) && !h.dikoreksi && !['alpa', 'libur_jatah', 'libur_lebih'].includes(h.status) && <> <Link className="ab-nowrap" href={`/koreksi/baru?karyawan=${h.karyawan.id}&tanggal=${tgl}`}>+ koreksi</Link></>}
                           </td>
                         </tr>
                       </FragmentBaris>

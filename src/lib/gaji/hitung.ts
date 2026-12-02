@@ -2,7 +2,8 @@
  * Rumus slip gaji (port dari HitungGaji.php + SlipGaji.php), tanpa database.
  *
  *   Penerimaan: Gaji pokok + T. profesi + T. loyalitas + Uang makan + Lembur (jam × tarif) + Bonus
- *   Potongan  : Kasbon + Telat + Tidak masuk / libur lebih + Potongan lain
+ *   Potongan  : Kasbon + Telat + Tidak masuk / libur lebih + Lupa finger + Potongan lain
+ *   Lupa finger: hari yang scan masuk atau pulangnya tidak ada di mesin × nominal di Pengaturan gaji (tetap walau dikoreksi)
  *   Pendapatan bersih = penerimaan − potongan
  *   Upah harian = (gaji pokok + T. profesi + T. loyalitas) ÷ 30 (hari per bulan), kecuali upah harian diisi di data karyawan;
  *   upah per jam = upah harian ÷ jam kerja per hari, dipakai untuk lembur dan potongan telat
@@ -40,6 +41,7 @@ export interface AturanGaji extends AturanAbsen {
   lemburMinimalMenit: number;
   lemburPembulatanMenit: number;
   uangMakan: number;
+  potonganLupaFinger: number;
   prorataGajiPokok: boolean;
 }
 
@@ -60,7 +62,7 @@ export interface Slip extends Manual {
   jamLemburOtomatis: number;
   gajiPokok: number; tarifLembur: number; upahLembur: number;
   uangMakan: number; tunjanganLoyalitas: number;
-  potTelat: number; potAlpa: number;
+  potTelat: number; potAlpa: number; lupaFinger: number; potFinger: number;
   totalPenerimaan: number; totalPotongan: number; gajiBersih: number;
   catatanHitung: string | null;
 }
@@ -71,7 +73,7 @@ export const jamLembur = (s: Pick<Slip, 'jamLemburManual' | 'jamLemburOtomatis'>
 export function hitungTotal<T extends Omit<Slip, 'upahLembur' | 'totalPenerimaan' | 'totalPotongan' | 'gajiBersih'>>(s: T): T & Slip {
   const upahLembur = Math.round(jamLembur(s) * s.tarifLembur);
   const totalPenerimaan = s.gajiPokok + s.tunjanganProfesi + s.tunjanganLoyalitas + s.uangMakan + upahLembur + s.bonus;
-  const totalPotongan = s.potKasbon + s.potTelat + s.potAlpa + s.potLain;
+  const totalPotongan = s.potKasbon + s.potTelat + s.potAlpa + s.potFinger + s.potLain;
   return { ...s, upahLembur, totalPenerimaan, totalPotongan, gajiBersih: totalPenerimaan - totalPotongan };
 }
 
@@ -179,6 +181,10 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
     potAlpa = r.alpa * aturan.potonganAlpaPerHari;
   }
 
+  // Lupa finger (scan masuk atau pulang tidak ada di mesin): nominal tetap per hari
+  const potFinger = r.lupaFinger * aturan.potonganLupaFinger;
+  if (potFinger) catatan.push(`Lupa finger ${r.lupaFinger} hari × Rp${rp(aturan.potonganLupaFinger)}`);
+
   return hitungTotal({
     ...manual,
     pin: k.pin, nama: k.nama, departemen: k.departemen, jabatan: k.jabatan, jenisPekerja: k.jenisPekerja,
@@ -188,7 +194,7 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
     izin: r.sakit + r.izin + r.cuti + r.dinas,
     panjangPeriode: panjangPeriode(mulai, selesai), jatahLibur: libur?.jatah ?? 0, liburTerpakai: libur?.terpakai ?? 0, liburLebih: libur?.kelebihan ?? 0,
     jamLemburOtomatis, gajiPokok, tarifLembur,
-    uangMakan: aturan.uangMakan, tunjanganLoyalitas, potTelat, potAlpa,
+    uangMakan: aturan.uangMakan, tunjanganLoyalitas, potTelat, potAlpa, lupaFinger: r.lupaFinger, potFinger,
     catatanHitung: catatan.length ? catatan.join('; ').slice(0, 1000) : null,
   });
 }

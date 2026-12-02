@@ -57,7 +57,7 @@ export default async function HalamanDetailPeriode({ params }: { params: Promise
 
         {!final && lebihJatah.length > 0 && (
           <div className="ab-callout">
-            <strong>Cek dulu: lupa scan? Isi <Link href="/koreksi/baru">Koreksi absen</Link> sebelum mengunci.</strong>{' '}
+            <strong>Cek dulu: lupa scan? {adalahAdmin(u) ? <>Isi <Link href="/koreksi/baru">Koreksi absen</Link></> : 'Minta Admin mengisi Koreksi absen'} sebelum mengunci.</strong>{' '}
             {lebihJatah.length} karyawan liburnya melebihi jatah dan akan dipotong gaji:{' '}
             {lebihJatah.map((s, i) => <span key={s.id}><Link href={urlDetail(s.karyawanId)}>{s.nama} ({s.liburTerpakai}/{s.jatahLibur})</Link>{i === lebihJatah.length - 1 ? '.' : ', '}</span>)}
           </div>
@@ -171,7 +171,7 @@ export default async function HalamanDetailPeriode({ params }: { params: Promise
         </section>
         <p className="ab-footnote">
           <span className="rg-lebih">Angka merah</span> di kolom Abs = libur melebihi jatah (dipotong gaji). Ikon <span className="rg-info">i</span> = ada catatan atau libur lebih; arahkan kursor ke nama untuk melihat cara hitungnya. – = 0.
-          Penerimaan = gaji pokok + tunj. profesi + tunj. loyalitas + uang makan + lembur + bonus. Potongan = kasbon + pot. telat + pot. tidak masuk (libur lebih / tidak hadir) + pot. lain. Bersih = penerimaan − potongan.
+          Penerimaan = gaji pokok + tunj. profesi + tunj. loyalitas + uang makan + lembur + bonus. Potongan = kasbon + pot. telat + pot. tidak masuk (libur lebih / tidak hadir) + pot. lupa finger (hari tanpa scan masuk/pulang × nominal di Pengaturan gaji, tetap walau dikoreksi) + pot. lain. Bersih = penerimaan − potongan.
           Upah per jam = upah harian ÷ jam kerja per hari. Lembur = jam lembur × upah per jam (atau upah lembur khusus).
           Karyawan bulanan: libur melebihi jatah × upah harian (gaji pokok ÷ hari per bulan), jatah yang tidak terpakai hangus.
           Potongan telat = total telat sebulan (dibulatkan ke bawah, di bawah batas tidak dipotong) × upah per jam, atau nominal per kali telat sesuai Pengaturan gaji.

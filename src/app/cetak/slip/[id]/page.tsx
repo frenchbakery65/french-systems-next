@@ -66,7 +66,8 @@ export default async function CetakSlip({ params, searchParams }: { params: Prom
                 <tr><td className="sub">1. Kasbon</td><td /><td className="n">{rp(s.potKasbon)}</td></tr>
                 <tr><td className="sub">2. Telat</td><td className="ket">{keteranganTelat(s)}</td><td className="n">{rp(s.potTelat)}</td></tr>
                 <tr><td className="sub">3. Libur lebih / tidak masuk</td><td className="ket">{keteranganTidakMasuk(s)}</td><td className="n">{rp(s.potAlpa)}</td></tr>
-                <tr><td className="sub">4. Potongan lain</td><td /><td className="n">{rp(s.potLain)}</td></tr>
+                <tr><td className="sub">4. Lupa finger</td><td className="ket">{s.lupaFinger ? `lupa finger ${s.lupaFinger} hari` : ''}</td><td className="n">{rp(s.potFinger)}</td></tr>
+                <tr><td className="sub">5. Potongan lain</td><td /><td className="n">{rp(s.potLain)}</td></tr>
                 <tr className="garis total"><td>TOTAL POTONGAN</td><td /><td className="n">{rp(s.totalPotongan)}</td></tr>
               </tbody></table>
               <div className="bersih"><span>PENDAPATAN BERSIH</span><span>Rp {rp(s.gajiBersih)}</span></div>
