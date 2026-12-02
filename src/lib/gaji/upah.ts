@@ -21,9 +21,12 @@ export function menitTelatDipotong(menit: number, a: Pick<AturanAbsen, 'telatMin
   return Math.floor(menit / bulat) * bulat;
 }
 
-/** Perkiraan potongan telat dari akumulasi sejak awal periode (dipakai di Hari ini). */
-export function perkiraanPotonganTelat(k: Pick<KaryawanAbsen, 'upahHarian' | 'gajiPokok'>, kali: number, menit: number, a: AturanAbsen): number {
+/**
+ * Perkiraan potongan telat dari akumulasi sejak awal periode (dipakai di Hari ini).
+ * `perJamSlip`: upah per jam dari slip periode berjalan (sudah termasuk tunjangan); tanpa itu, dari gaji pokok saja.
+ */
+export function perkiraanPotonganTelat(k: Pick<KaryawanAbsen, 'upahHarian' | 'gajiPokok'>, kali: number, menit: number, a: AturanAbsen, perJamSlip?: number): number {
   if (a.metodePotonganTelat === 'per_kali') return kali * a.potonganTelatPerKali;
-  const [, perJam] = upah(k, a);
+  const perJam = perJamSlip ?? upah(k, a)[1];
   return Math.round((menitTelatDipotong(menit, a) / 60) * perJam);
 }

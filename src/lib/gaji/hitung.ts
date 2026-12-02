@@ -5,8 +5,8 @@
  *   Potongan  : Kasbon + Telat + Tidak masuk / libur lebih + Potongan lain
  *   Pendapatan bersih = penerimaan − potongan
  *   Upah harian = (gaji pokok + T. profesi + T. loyalitas) ÷ 30 (hari per bulan), kecuali upah harian diisi di data karyawan;
- *   upah per jam = upah harian ÷ jam kerja per hari, dipakai untuk lembur.
- *   Potongan telat per jam tetap dari gaji pokok saja (gaji pokok ÷ 30 ÷ jam kerja per hari).
+ *   upah per jam = upah harian ÷ jam kerja per hari, dipakai untuk lembur dan potongan telat
+ *   (telat: total menit sebulan, dibulatkan ke bawah, × upah per jam).
  *   Karyawan bulanan: tidak ada "tidak hadir"; libur melebihi jatah × upah harian masuk ke pot_alpa
  *   Karyawan bulanan dipukul rata 30 hari (hari per bulan): prorata gaji pokok = × hari aktif (maks. 30) ÷ 30
  *   Karyawan harian: setiap periode dianggap 30 hari; dibayar (30 − hari tidak masuk) hari: gaji pokok & T. loyalitas
@@ -112,9 +112,7 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
       catatan.push(`Gaji pokok prorata ${hk}/${pembagi} ${rata ? 'hari' : 'hari kerja'}`);
     }
   }
-  // Potongan telat tetap dari gaji pokok saja
-  const [, perJamTelat] = upah(k, aturan);
-  // Upah harian (libur lebih, tidak masuk, lembur) = (gaji pokok + T. profesi + T. loyalitas) ÷ 30
+  // Upah harian (libur lebih, tidak masuk, lembur, telat) = (gaji pokok + T. profesi + T. loyalitas) ÷ 30
   const dasarHarian = k.gajiPokok + manual.tunjanganProfesi + k.tunjanganLoyalitas;
   const hariSebulan = Math.max(1, aturan.hariPerBulan);
   const upahHarian = k.upahHarian > 0 ? k.upahHarian : Math.round(dasarHarian / hariSebulan);
@@ -160,7 +158,7 @@ export function hitungSlip(k: KaryawanGaji, r: RekapKaryawan, p: KonteksPeriode,
   } else {
     // Total menit telat sebulan; di bawah batas tidak dipotong, sisanya dibulatkan ke bawah
     menitDipotong = menitTelatDipotong(r.telatMenit, aturan);
-    potTelat = Math.round((menitDipotong / 60) * perJamTelat);
+    potTelat = Math.round((menitDipotong / 60) * upahPerJam);
     if (r.telatMenit > 0 && !menitDipotong) catatan.push(`Telat ${durasi(r.telatMenit)} belum mencapai ${durasi(aturan.telatMinimalMenit)}, tidak dipotong`);
   }
   let potAlpa: number;

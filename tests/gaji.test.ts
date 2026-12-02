@@ -218,15 +218,15 @@ describe('upah harian, telat sebulan, lembur per jam', () => {
     expect(hasil).toEqual([50_000, 96_667, 80_000]);
   });
 
-  it('contoh Yuli: (1.000.000 + 750.000 + 1.000.000) ÷ 30 = 91.667/hari; lembur pakai upah itu, telat tetap dari gaji pokok', () => {
+  it('contoh Yuli: (1.000.000 + 750.000 + 1.000.000) ÷ 30 = 91.667/hari; lembur & telat pakai upah itu ÷ 9 jam', () => {
     const y = gajiK(w.tambah({ jenisPekerja: 'Bulanan', gajiPokok: 1_000_000, shiftId: 4 }), { tunjanganLoyalitas: 1_000_000 });
     w.masukSemua(y, '2026-08-30', '2026-09-29', ['2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-07']); // libur 4, jatah 2
     w.log(y, '2026-09-07 09:00', 0); w.log(y, '2026-09-07 19:00', 1); // telat 1 jam, lembur 2 jam
     const x = slip(w, y, '2026-08-30', '2026-09-29', {}, { tunjanganProfesi: 750_000 });
     expect([x.upahHarian, x.upahPerJam, x.liburLebih, x.potAlpa]).toEqual([91_667, 10_185, 2, 183_334]);
     expect([x.tarifLembur, jamLembur(x), x.upahLembur]).toEqual([10_185, 2, 20_370]);
-    // potongan telat per jam dari gaji pokok saja: 1.000.000 ÷ 30 ÷ 9 = 3.704
-    expect([x.menitTelatDipotong, x.potTelat]).toEqual([60, 3_704]);
+    // telat 1 jam × (2.750.000 ÷ 30 ÷ 9 = 10.185)
+    expect([x.menitTelatDipotong, x.potTelat]).toEqual([60, 10_185]);
   });
 
   it('metode per kali', () => {

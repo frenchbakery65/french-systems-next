@@ -50,8 +50,16 @@ export default async function HalamanHariIni({ searchParams }: { searchParams: P
       || (a.shiftKode ?? '').localeCompare(b.shiftKode ?? '') || (URUTAN[a.status] ?? 99) - (URUTAN[b.status] ?? 99)
       || a.karyawan.nama.localeCompare(b.karyawan.nama));
 
+  // Upah per jam dari slip periode berjalan (termasuk tunjangan), supaya perkiraan sama dengan slip
+  const perJamSlip = new Map(bisaGaji(u)
+    ? (await db.select({ id: schema.slipGaji.karyawanId, perJam: schema.slipGaji.upahPerJam }).from(schema.slipGaji)
+      .innerJoin(schema.periodeGaji, eq(schema.periodeGaji.id, schema.slipGaji.periodeGajiId))
+      .where(and(eq(schema.periodeGaji.tanggalMulai, periode.mulai), eq(schema.periodeGaji.tanggalSelesai, periode.selesai))))
+      .map((x) => [x.id, x.perJam] as const)
+    : []);
   const akumulasi = new Map(rekap.map((r) => [r.karyawan.id, {
-    kali: r.telat, menit: r.telatMenit, potongan: bisaGaji(u) ? perkiraanPotonganTelat(r.karyawan, r.telat, r.telatMenit, aturan) : 0,
+    kali: r.telat, menit: r.telatMenit,
+    potongan: bisaGaji(u) ? perkiraanPotonganTelat(r.karyawan, r.telat, r.telatMenit, aturan, perJamSlip.get(r.karyawan.id)) : 0,
   }]));
 
   const peran = new Map<string, string>();
