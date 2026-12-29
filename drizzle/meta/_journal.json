@@ -36,6 +36,13 @@
       "when": 1796206971651,
       "tag": "0004_potongan_lupa_finger",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798554703312,
+      "tag": "0005_profesi_ikut_bulan_lalu",
+      "breakpoints": true
     }
   ]
 }

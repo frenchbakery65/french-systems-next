@@ -61,7 +61,7 @@ export function UbahSlip({ d, periodeId }: { d: DataUbah; periodeId: number }) {
           <section className="ab-dialog-bagian">
             <h3>Penerimaan</h3>
             <div className="ab-form-grid">
-              <Uang name="tunjanganProfesi" label="Tunjangan profesi" nilai={d.tunjanganProfesi} />
+              <Uang name="tunjanganProfesi" label="Tunjangan profesi (otomatis dari bulan lalu)" nilai={d.tunjanganProfesi} />
               <Uang name="bonus" label="Bonus" nilai={d.bonus} />
               <label className="ab-field"><span>Jam lembur (manual)</span>
                 <input className="ab-input" name="jamLemburManual" inputMode="decimal" defaultValue={d.jamLemburManual ?? ''} placeholder={`otomatis: ${d.jamOtomatis}`} />

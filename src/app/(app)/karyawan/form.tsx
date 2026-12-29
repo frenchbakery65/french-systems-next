@@ -132,7 +132,7 @@ export function FormKaryawan({ k, departemen, shift, jamKerjaPerHari, hariPerBul
 
         {gaji && <div className="ab-form-section">
           <h3>Gaji</h3>
-          <p className="ab-small ab-muted" style={{ margin: '0 0 10px' }}>Komponen tetap yang dipakai setiap periode gaji. Uang makan diatur sama rata di Pengaturan gaji. Tunjangan profesi, bonus, kasbon, dan potongan lain diisi per periode di halaman Periode gaji.</p>
+          <p className="ab-small ab-muted" style={{ margin: '0 0 10px' }}>Komponen tetap yang dipakai setiap periode gaji. Uang makan diatur sama rata di Pengaturan gaji. Tunjangan profesi (otomatis sama dengan bulan sebelumnya), bonus, kasbon, dan potongan lain diisi per periode di halaman Periode gaji.</p>
           <div className="ab-form-grid">
             <Uang name="gajiPokok" label={jenis === 'Harian' ? 'Gaji pokok (per bulan, 30 hari)' : 'Gaji pokok (per bulan)'} nilai={k?.gajiPokok} galat={g.gajiPokok}
               bantuan={jenis === 'Harian'

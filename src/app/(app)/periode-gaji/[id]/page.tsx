@@ -175,7 +175,7 @@ export default async function HalamanDetailPeriode({ params }: { params: Promise
           Upah per jam = upah harian ÷ jam kerja per hari. Lembur = jam lembur × upah per jam (atau upah lembur khusus).
           Karyawan bulanan: libur melebihi jatah × upah harian (gaji pokok ÷ hari per bulan), jatah yang tidak terpakai hangus.
           Potongan telat = total telat sebulan (dibulatkan ke bawah, di bawah batas tidak dipotong) × upah per jam, atau nominal per kali telat sesuai Pengaturan gaji.
-          Tunjangan profesi, bonus, kasbon, dan potongan lain diisi per periode lewat tombol Ubah. Gaji pokok, tunjangan loyalitas, dan upah lembur per jam diatur di menu Karyawan; uang makan dan aturan potongan di Pengaturan gaji.
+          Tunjangan profesi otomatis sama dengan periode sebelumnya; ubah lewat tombol Ubah bila berbeda. Bonus, kasbon, dan potongan lain diisi per periode. Gaji pokok, tunjangan loyalitas, dan upah lembur per jam diatur di menu Karyawan; uang makan dan aturan potongan di Pengaturan gaji.
         </p>
       </div>
     </>

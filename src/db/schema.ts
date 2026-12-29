@@ -262,6 +262,8 @@ export const slipGaji = pgTable('slip_gaji', {
   tarifLembur: uang('tarif_lembur'),
   upahLembur: uang('upah_lembur'),
   tunjanganProfesi: uang('tunjangan_profesi'),
+  /** HRD sudah mengubah T. profesi slip ini; jika belum, ikut T. profesi periode sebelumnya. */
+  tunjanganProfesiDiisi: boolean('tunjangan_profesi_diisi').notNull().default(false),
   tunjanganLoyalitas: uang('tunjangan_loyalitas'),
   uangMakan: uang('uang_makan'),
   bonus: uang('bonus'),

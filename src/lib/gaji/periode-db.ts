@@ -1,6 +1,6 @@
 /** Hitung & simpan slip gaji satu periode (port dari HitungGaji::periode / segarkan / ubahManual). */
 import 'server-only';
-import { and, eq, getTableColumns, gte, inArray, lte, ne, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gte, inArray, lt, lte, ne, notInArray, sql } from 'drizzle-orm';
 import { db, schema } from '@/db';
 import type { PeriodeGaji } from '@/db/schema';
 import { muatPerhitungan } from '../absensi/muat';
@@ -60,13 +60,28 @@ async function hitungDalamTransaksi(tx: Tx, p: PeriodeGaji, kunciOleh?: number):
     tx.select().from(schema.slipGaji).where(eq(schema.slipGaji.periodeGajiId, p.id)),
   ]);
   const perId = new Map(penuh.map((k) => [k.id, k]));
-  const manual = new Map(ada.map((s) => [s.karyawanId, ambilManual(s)]));
+  const adaPer = new Map(ada.map((s) => [s.karyawanId, s]));
+  // T. profesi yang belum diubah HRD di periode ini ikut slip periode sebelumnya (yang terakhir) karyawan itu
+  const lalu = ids.length
+    ? await tx.select({ karyawanId: schema.slipGaji.karyawanId, profesi: schema.slipGaji.tunjanganProfesi }).from(schema.slipGaji)
+      .innerJoin(schema.periodeGaji, eq(schema.periodeGaji.id, schema.slipGaji.periodeGajiId))
+      .where(and(inArray(schema.slipGaji.karyawanId, ids), lt(schema.periodeGaji.tanggalMulai, p.tanggalMulai)))
+      .orderBy(desc(schema.periodeGaji.tanggalMulai))
+    : [];
+  const profesiLalu = new Map<number, number>();
+  for (const x of lalu) if (!profesiLalu.has(x.karyawanId)) profesiLalu.set(x.karyawanId, x.profesi);
+  const manualUntuk = (id: number): Manual => {
+    const s = adaPer.get(id);
+    const isian = s ? ambilManual(s) : MANUAL_KOSONG;
+    if (s?.tunjanganProfesiDiisi) return isian;
+    return { ...isian, tunjanganProfesi: profesiLalu.get(id) ?? isian.tunjanganProfesi };
+  };
   const konteks = { mulai: p.tanggalMulai, selesai: p.tanggalSelesai, aturan, jadwal, libur: hitung.data.libur };
 
   const baris = rekap.map((r) => {
     const k = perId.get(r.karyawan.id)!;
     const kg: KaryawanGaji = { ...r.karyawan, jabatan: k.jabatan, tarifLemburPerJam: k.tarifLemburPerJam, tunjanganLoyalitas: k.tunjanganLoyalitas };
-    return { ...hitungSlip(kg, r, konteks, manual.get(k.id) ?? MANUAL_KOSONG), periodeGajiId: p.id, karyawanId: k.id, updatedAt: new Date().toISOString() };
+    return { ...hitungSlip(kg, r, konteks, manualUntuk(k.id)), periodeGajiId: p.id, karyawanId: k.id, updatedAt: new Date().toISOString() };
   });
 
   const kolom = getTableColumns(schema.slipGaji);
@@ -120,11 +135,12 @@ export async function ubahManual(slipId: number, data: Partial<Manual>) {
     const [s] = await tx.select().from(schema.slipGaji).where(eq(schema.slipGaji.id, slipId));
     if (!s) throw new Error('Slip tidak ditemukan.');
     const baru = hitungTotal({ ...(s as unknown as Slip), ...data });
+    const profesiBerubah = data.tunjanganProfesi !== undefined && data.tunjanganProfesi !== s.tunjanganProfesi;
     await tx.update(schema.slipGaji).set({
-      ...ambilManual(baru), upahLembur: baru.upahLembur, totalPenerimaan: baru.totalPenerimaan, totalPotongan: baru.totalPotongan, gajiBersih: baru.gajiBersih, updatedAt: new Date().toISOString(),
+      ...ambilManual(baru), ...(profesiBerubah ? { tunjanganProfesiDiisi: true } : {}), upahLembur: baru.upahLembur, totalPenerimaan: baru.totalPenerimaan, totalPotongan: baru.totalPotongan, gajiBersih: baru.gajiBersih, updatedAt: new Date().toISOString(),
     }).where(eq(schema.slipGaji.id, slipId));
     // T. profesi ikut menentukan upah harian (potongan libur/tidak masuk, lembur): hitung ulang periode dengan isian baru
-    if (data.tunjanganProfesi !== undefined && data.tunjanganProfesi !== s.tunjanganProfesi && p) {
+    if (profesiBerubah && p) {
       await hitungDalamTransaksi(tx, p);
       const [hasil] = await tx.select().from(schema.slipGaji).where(eq(schema.slipGaji.id, slipId));
       if (hasil) return hasil as unknown as Slip;
